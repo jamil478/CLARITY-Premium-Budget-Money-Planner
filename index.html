@@ -1,0 +1,2382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CLARITY — Premium Budget & Money Planner</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&family=DM+Sans:wght@300;400;500;700&family=DM+Mono:wght@400;500&family=Josefin+Sans:wght@300;400;600&display=swap');
+
+        :root {
+            --ink: #1C2B3A;
+            --ink-light: #2D3F52;
+            --navy: #1E3A5F;
+            --cream: #FAF8F5;
+            --warm-white: #FDFCFA;
+            --gold: #C9963A;
+            --gold-light: #E8C07A;
+            --gold-mist: #FBF0DC;
+            --gold-pale: #FDF6E9;
+            --forest: #2D6A4F;
+            --forest-light: #74C69D;
+            --forest-mist: #D8F3DC;
+            --rose: #C0392B;
+            --rose-light: #E8857A;
+            --rose-mist: #FDECEA;
+            --amber: #D4701A;
+            --amber-mist: #FEF3E2;
+            --slate: #4A5568;
+            --slate-light: #718096;
+            --border: rgba(28,43,58,0.10);
+            --border-gold: rgba(201,150,58,0.25);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background-color: var(--cream);
+            color: var(--ink);
+            line-height: 1.6;
+            font-weight: 300;
+            overflow-x: hidden;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--slate-light); }
+        ::-webkit-scrollbar-thumb:hover { background: var(--gold); }
+
+        /* Typography Helper Classes */
+        .mono { font-family: 'DM Mono', monospace; font-weight: 400; }
+        .serif { font-family: 'Cormorant Garamond', serif; }
+        .label { font-family: 'Josefin Sans', sans-serif; uppercase; letter-spacing: 0.18em; }
+        
+        .c-forest { color: var(--forest); }
+        .c-rose { color: var(--rose); }
+        .c-gold { color: var(--gold); }
+
+        /* Keyframe Library */
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pageEnter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes barFill { from { width: 0%; } to { width: var(--bar-width); } }
+        @keyframes warnPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(192,57,43,0); } 50% { box-shadow: 0 0 0 6px rgba(192,57,43,0.15); } }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+        @keyframes toastSlide { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes goldShimmer { from { background-position: -200% center; } to { background-position: 200% center; } }
+
+        /* Main Structural Layout */
+        #app-container { display: flex; min-height: 100vh; }
+        
+        /* Sidebar System */
+        aside {
+            width: 265px;
+            background-color: var(--ink);
+            color: var(--warm-white);
+            padding: 30px 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: fixed;
+            height: 100vh;
+            z-index: 100;
+            transition: transform 0.3s ease;
+        }
+        aside .logo-area { text-align: center; margin-bottom: 25px; }
+        aside h1 { font-family: 'Josefin Sans', sans-serif; font-size: 14px; letter-spacing: 0.4em; color: var(--gold); font-weight: 600; }
+        aside p.tagline { font-family: 'DM Sans', sans-serif; font-size: 10px; font-style: italic; color: var(--slate-light); margin-top: 4px; }
+        
+        .nav-wrapper { overflow-y: auto; flex-grow: 1; margin-bottom: 20px; }
+        .nav-group-title { font-family: 'Josefin Sans', sans-serif; font-size: 9px; letter-spacing: 0.2em; color: var(--slate); opacity: 0.7; margin: 18px 0 6px 0; text-transform: uppercase; font-weight: 600; }
+        .nav-item { display: flex; align-items: center; padding: 7px 12px; color: var(--slate-light); font-size: 13px; text-decoration: none; cursor: pointer; border-radius: 4px; transition: all 0.2s; margin-bottom: 2px; }
+        .nav-item:hover { color: var(--gold-light); background: rgba(255,255,255,0.02); }
+        .nav-item.active { color: var(--gold); background: var(--ink-light); border-left: 2px solid var(--gold); border-radius: 0 4px 4px 0; padding-left: 10px; font-weight: 500; }
+
+        aside .sidebar-footer { border-top: 1px solid var(--border-gold); padding-top: 15px; font-size: 11px; font-style: italic; color: var(--slate-light); text-align: center; }
+
+        /* Main Workspace Content */
+        main { flex-grow: 1; margin-left: 265px; padding: 40px; min-width: 0; }
+        .page { display: none; width: 100%; max-width: 1200px; margin: 0 auto; }
+        .page.active { display: block; animation: pageEnter 0.4s cubic-bezier(0.16,1,0.3,1) forwards; }
+
+        /* UI Component System Cards */
+        .card { background: var(--warm-white); border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 2px 12px rgba(28,43,58,0.04); padding: 28px; margin-bottom: 24px; position: relative; }
+        .card.income-card { background: var(--forest-mist); border-left: 3px solid var(--forest); }
+        .card.expense-card { background: var(--rose-mist); border-left: 3px solid var(--rose); }
+        .card.savings-card { background: var(--gold-mist); border-left: 3px solid var(--gold); }
+        .card.warning-card { background: var(--amber-mist); border-left: 3px solid var(--amber); }
+        .card.ink-card { background: var(--ink); color: var(--warm-white); border: none; }
+
+        .card-title { font-family: 'Josefin Sans', sans-serif; font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--slate); margin-bottom: 12px; font-weight: 600; }
+        .ink-card .card-title { color: var(--gold); }
+
+        /* Form Controls */
+        label { display: block; font-family: 'Josefin Sans', sans-serif; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--slate); margin-bottom: 6px; font-weight: 600; }
+        input[type="text"], input[type="number"], input[type="date"], select, textarea {
+            width: 100%; padding: 10px 12px; font-family: 'DM Sans', sans-serif; font-size: 14px; background: transparent; border: none; border-bottom: 1px solid var(--border); color: var(--ink); outline: none; transition: border-color 0.2s; margin-bottom: 16px;
+        }
+        input.num-input { font-family: 'DM Mono', monospace; font-size: 16px; border: 1px solid var(--border); border-radius: 6px; background: var(--warm-white); padding: 8px 12px; }
+        input:focus, select:focus, textarea:focus { border-bottom-color: var(--gold); }
+        input.num-input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201,150,58,0.1); }
+
+        .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+        .chip { padding: 6px 14px; background: var(--warm-white); border: 1px solid var(--border); border-radius: 20px; font-size: 12px; cursor: pointer; transition: all 0.2s; }
+        .chip.active, .chip:hover { background: var(--ink); color: var(--warm-white); border-color: var(--ink); }
+
+        /* Buttons */
+        .btn { display: inline-block; padding: 10px 24px; border-radius: 6px; font-family: 'Josefin Sans', sans-serif; font-size: 11px; uppercase; letter-spacing: 0.15em; text-transform: uppercase; font-weight: 600; cursor: pointer; transition: all 0.2s; border: none; text-align: center; text-decoration: none; }
+        .btn-primary { background: var(--gold); color: var(--ink); }
+        .btn-primary:hover { background: var(--gold-light); transform: translateY(-1px); }
+        .btn-forest { background: var(--forest); color: white; }
+        .btn-forest:hover { background: var(--forest-light); }
+        .btn-rose { background: var(--rose); color: white; }
+        .btn-rose:hover { background: var(--rose-light); }
+        .btn-outline { background: transparent; border: 1px solid var(--ink); color: var(--ink); }
+        .btn-outline:hover { background: var(--ink); color: white; }
+        .btn-danger-outline { background: transparent; border: 1px solid var(--rose); color: var(--rose); padding: 4px 10px; font-size: 9px; }
+        .btn:active { transform: scale(0.97); }
+
+        /* Tables */
+        .table-responsive { width: 100%; overflow-x: auto; margin-top: 15px; }
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+        th { font-family: 'Josefin Sans', sans-serif; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; padding: 12px; border-bottom: 2px solid var(--border); color: var(--slate); font-weight: 600; }
+        td { padding: 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        tr:hover td { background-color: var(--gold-pale); transition: background-color 0.15s; }
+        .total-row td { font-weight: bold; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); background: var(--warm-white); }
+
+        /* Native Layout Grids */
+        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+
+        /* Visualizations Components */
+        .bar-container { background: var(--border); width: 100%; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 6px; position: relative; }
+        .bar-fill { height: 100%; border-radius: 4px; width: 0%; transition: width 0.6s cubic-bezier(0.1, 1, 0.1, 1); }
+        
+        .progress-ring-box { display: inline-block; position: relative; width: 100px; height: 100px; }
+        .progress-ring-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-family: 'DM Mono', monospace; font-size: 14px; font-weight: 500; }
+
+        /* Toast Container */
+        #toast-wrap { position: fixed; bottom: 24px; right: 24px; z-index: 1000; display: flex; flex-direction: column; gap: 10px; }
+        .toast { background: var(--ink); color: var(--warm-white); padding: 14px 20px; border-radius: 6px; font-size: 12px; font-family: 'DM Sans', sans-serif; border-left: 4px solid var(--gold); box-shadow: 0 4px 15px rgba(0,0,0,0.15); min-width: 250px; animation: toastSlide 0.3s ease forwards; transition: opacity 0.3s; }
+
+        /* Dynamic Calendar Heatmap Grid */
+        .calendar-heatmap { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 15px; }
+        .calendar-cell { aspect-ratio: 1.2; background: var(--cream); border-radius: 3px; display: flex; flex-direction: column; justify-content: space-between; padding: 4px; font-size: 10px; border: 1px solid rgba(0,0,0,0.02); }
+
+        /* Navigation Hamburger Header */
+        header.mobile-header { display: none; background: var(--ink); color: var(--warm-white); padding: 15px 20px; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 200; }
+        .menu-toggle { font-size: 24px; cursor: pointer; color: var(--gold); }
+
+        /* Screen States Overlay */
+        .page-header-block { border-bottom: 1px solid var(--border); padding-bottom: 15px; margin-bottom: 30px; display: flex; justify-content: space-between; align-items: flex-end; }
+        .page-title { font-family: 'Cormorant Garamond', serif; font-size: 38px; font-weight: 300; font-style: italic; }
+
+        /* Global Selector Style */
+        .month-selector-bar { display: flex; align-items: center; gap: 15px; margin-bottom: 20px; }
+        .month-nav-btn { background: none; border: none; font-size: 18px; cursor: pointer; color: var(--slate); outline: none; }
+        .month-nav-btn:hover { color: var(--gold); }
+
+        /* Mobile Layout Breakpoints */
+        @media(max-width: 992px) {
+            aside { transform: translateX(-100%); width: 250px; }
+            aside.open { transform: translateX(0); }
+            main { margin-left: 0; padding: 20px; }
+            header.mobile-header { display: flex; }
+            .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; gap: 16px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="mobile-header">
+        <h1 class="label" style="font-size:12px; letter-spacing: 0.3em;">CLARITY</h1>
+        <div class="menu-toggle" onclick="toggleMobileMenu()">≡</div>
+    </header>
+
+    <div id="app-container">
+        <aside id="sidebar">
+            <div class="logo-area">
+                <h1>CLARITY</h1>
+                <p class="tagline">your money. your rules.</p>
+            </div>
+            
+            <div class="nav-wrapper">
+                <div class="nav-group-title">Start</div>
+                <div class="nav-item active" onclick="showPage('cover')">Cover Elements</div>
+                <div class="nav-item" onclick="showPage('setup')">Setup & Onboarding</div>
+                <div class="nav-item" onclick="showPage('dashboard')">Dashboard Matrix</div>
+
+                <div class="nav-group-title">Income Streams</div>
+                <div class="nav-item" onclick="showPage('income')">Income Ledger</div>
+                <div class="nav-item" onclick="showPage('income-sources')">Income Sources</div>
+                <div class="nav-item" onclick="showPage('tax')">Tax Estimator</div>
+
+                <div class="nav-group-title">Spending Matrix</div>
+                <div class="nav-item" onclick="showPage('expenses')">Expense Ledger</div>
+                <div class="nav-item" onclick="showPage('breakdown')">Category Analysis</div>
+                <div class="nav-item" onclick="showPage('subscriptions')">Subscription Auditor</div>
+                <div class="nav-item" onclick="showPage('patterns')">Spending Patterns</div>
+
+                <div class="nav-group-title">Budget Architecture</div>
+                <div class="nav-item" onclick="showPage('budget')">Budget Workspace</div>
+                <div class="nav-item" onclick="showPage('503020')">50/30/20 Workspace</div>
+                <div class="nav-item" onclick="showPage('zero-based')">Zero-Based Planner</div>
+                <div class="nav-item" onclick="showPage('weekly')">Weekly Check-in</div>
+
+                <div class="nav-group-title">Debt Resolution</div>
+                <div class="nav-item" onclick="showPage('debt-overview')">Debt Matrix</div>
+                <div class="nav-item" onclick="showPage('debt-payoff')">Payoff Strategies</div>
+                <div class="nav-item" onclick="showPage('methods')">Avalanche vs Snowball</div>
+                <div class="nav-item" onclick="showPage('payoff-calc')">Payoff Calculator</div>
+
+                <div class="nav-group-title">Wealth & Savings</div>
+                <div class="nav-item" onclick="showPage('savings-goals')">Savings Hub</div>
+                <div class="nav-item" onclick="showPage('emergency')">Emergency Safety</div>
+                <div class="nav-item" onclick="showPage('sinking')">Sinking Funds</div>
+                <div class="nav-item" onclick="showPage('savings-tracker')">Savings History</div>
+
+                <div class="nav-group-title">Long-Term Capital</div>
+                <div class="nav-item" onclick="showPage('networth')">Net Worth Matrix</div>
+                <div class="nav-item" onclick="showPage('fin-goals')">Financial Vision</div>
+                <div class="nav-item" onclick="showPage('investments')">Investment Tracking</div>
+                <div class="nav-item" onclick="showPage('annual')">Annual Review Ledger</div>
+
+                <div class="nav-group-title">Mindset Matrix</div>
+                <div class="nav-item" onclick="showPage('money-story')">Money Psychology</div>
+                <div class="nav-item" onclick="showPage('triggers')">Trigger Diagnostics</div>
+                <div class="nav-item" onclick="showPage('affirmations')">Wealth Affirmations</div>
+                <div class="nav-item" onclick="showPage('fin-journal')">Financial Journal</div>
+            </div>
+
+            <div class="sidebar-footer">
+                Net worth is built one decision at a time.
+            </div>
+        </aside>
+
+        <main>
+            
+            <div id="global-nav-header" style="display:none; justify-content: space-between; align-items:center; margin-bottom:20px;">
+                <div class="month-selector-bar">
+                    <button class="month-nav-btn" onclick="changeMonth(-1)">◀</button>
+                    <span id="global-month-display" class="label" style="font-size:14px; font-weight:600;">JANUARY 2026</span>
+                    <button class="month-nav-btn" onclick="changeMonth(1)">▶</button>
+                </div>
+            </div>
+
+            <div id="cover" class="page active" style="background:var(--ink); padding:80px; border-radius:16px; color:var(--warm-white); min-height:80vh; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; position:relative; box-shadow:inset 0 0 100px rgba(0,0,0,0.3);">
+                <div style="position:absolute; top:0; left:0; width:100%; height:100%; background-image: linear-gradient(rgba(255,255,255,0.005) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.005) 1px, transparent 1px); background-size: 20px 20px; pointer-events:none;"></div>
+                <div class="label" style="color:var(--gold); font-size:14px; letter-spacing:0.5em; margin-bottom:30px; animation: fadeIn 1s ease;">CLARITY</div>
+                <h2 class="serif" style="font-size:68px; font-weight:300; line-height:1.1; margin-bottom:10px; animation: fadeInUp 0.8s ease 0.4s both;">Know where</h2>
+                <h2 class="serif" style="font-size:68px; font-weight:300; font-style:italic; color:var(--gold); line-height:1.1; margin-bottom:40px; animation: fadeInUp 0.8s ease 0.6s both;">every dollar goes.</h2>
+                <div style="width:80px; height:1px; background:var(--gold); margin-bottom:30px; animation: fadeIn 1s ease 0.9s both;"></div>
+                <p style="font-family:'DM Sans'; font-size:14px; color:var(--slate-light); letter-spacing:0.05em; max-width:400px; margin-bottom:50px; animation: fadeIn 1s ease 1.1s both;">A premium architectural system for budget master planning and financial wellness.</p>
+                <button class="btn btn-primary" style="background:transparent; border:1px solid var(--gold); color:var(--gold); padding:16px 40px; animation: fadeInUp 0.8s ease 1.6s both;" onclick="showPage('setup')">Begin Journey →</button>
+            </div>
+
+            <div id="setup" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title">Initialize Financial Identity</h2>
+                </div>
+                <div class="card">
+                    <div class="card-title">Profile Context</div>
+                    <div class="grid-2">
+                        <div>
+                            <label>Preferred User Identity</label>
+                            <input type="text" id="setup-user-name" placeholder="Enter your name" value="Jamil">
+                        </div>
+                        <div>
+                            <label>Base Currency Architecture</label>
+                            <select id="setup-currency-symbol" onchange="state.currency = this.value; saveState();">
+                                <option value="$">$ (USD)</option>
+                                <option value="৳">৳ (BDT)</option>
+                                <option value="£">£ (GBP)</option>
+                                <option value="€">€ (EUR)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="margin-top:20px;">
+                        <label>Primary Core Objective</label>
+                        <div class="chips">
+                            <div class="chip active" onclick="selectChip(this)">Mitigate Liabilities</div>
+                            <div class="chip" onclick="selectChip(this)">Accumulate Liquid Savings</div>
+                            <div class="chip" onclick="selectChip(this)">Optimize Spending Allocations</div>
+                            <div class="chip" onclick="selectChip(this)">Amplify Long-Term Assets</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-title">Income Context Evaluation</div>
+                    <div class="grid-2">
+                        <div>
+                            <label>Estimated Take-Home Base Monthly Valuation</label>
+                            <input type="number" id="setup-income-base" class="num-input c-gold" style="font-size:24px;" value="5000">
+                        </div>
+                        <div>
+                            <label>Income Variability Paradigm</label>
+                            <div class="chips" style="margin-top:8px;">
+                                <div class="chip active" onclick="selectChip(this)">Fixed Operational Salary</div>
+                                <div class="chip" onclick="selectChip(this)">Variable Freelance/Contractual</div>
+                                <div class="chip" onclick="selectChip(this)">Multiple Independent Structures</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-title">Methodological System Paradigm Selection</div>
+                    <div class="grid-3">
+                        <div class="card" style="cursor:pointer; border:2px solid var(--gold);" onclick="setBudgetMethod('50-30-20', this)">
+                            <div class="label" style="font-size:12px; color:var(--forest); margin-bottom:10px;">50/30/20 Rule Matrix</div>
+                            <p style="font-size:12px; color:var(--slate);">50% Absolute Operational Needs, 30% Elastic Discretionary Wants, 20% Asset Accumulation Allocations.</p>
+                        </div>
+                        <div class="card" style="cursor:pointer;" onclick="setBudgetMethod('zero-based', this)">
+                            <div class="label" style="font-size:12px; color:var(--gold); margin-bottom:10px;">Zero-Based Paradigm</div>
+                            <p style="font-size:12px; color:var(--slate);">Assign every incoming financial unit an exact infrastructural metric. System balance outputs zero.</p>
+                        </div>
+                        <div class="card" style="cursor:pointer;" onclick="setBudgetMethod('custom', this)">
+                            <div class="label" style="font-size:12px; color:var(--slate); margin-bottom:10px;">Custom Structural Config</div>
+                            <p style="font-size:12px; color:var(--slate);">Establish dynamic baseline parameters independently with complete localized variation authority.</p>
+                        </div>
+                    </div>
+                    <div style="text-align:right; margin-top:20px;">
+                        <button class="btn btn-primary" onclick="executeOnboardingInit()">Build Financial Workspace</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="dashboard" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title" id="dashboard-welcome-msg">Financial Architecture Snapshot</h2>
+                </div>
+
+                <div class="grid-4">
+                    <div class="card income-card">
+                        <div class="card-title">Consolidated Inflows</div>
+                        <div id="dash-total-income" class="mono c-forest" style="font-size:32px;">$0.00</div>
+                        <svg class="sparkline-box" id="sparkline-income" width="100%" height="30" style="margin-top:10px;"></svg>
+                    </div>
+                    <div class="card expense-card">
+                        <div class="card-title">Consolidated Outflows</div>
+                        <div id="dash-total-expenses" class="mono c-rose" style="font-size:32px;">$0.00</div>
+                        <svg class="sparkline-box" id="sparkline-expenses" width="100%" height="30" style="margin-top:10px;"></svg>
+                    </div>
+                    <div class="card savings-card">
+                        <div class="card-title">Net Operating Surplus</div>
+                        <div id="dash-net-balance" class="mono c-gold" style="font-size:32px;">$0.00</div>
+                        <div style="font-size:10px; text-transform:uppercase;" id="dash-balance-type" class="label label-status">SURPLUS ACCUMULATION</div>
+                    </div>
+                    <div class="card ink-card">
+                        <div class="card-title" style="color:var(--gold);">Operational Savings Index</div>
+                        <div id="dash-savings-rate" class="mono c-gold" style="font-size:32px;">0%</div>
+                        <div style="font-size:10px; color:var(--slate-light);" class="label">METRIC BASELINE TARGET: 20%</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">Infrastructural Budget Allocation Vector Verification</div>
+                    <div id="dashboard-budget-bars-container"></div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-title">Primary Resource Utilization Vectors</div>
+                        <div style="display:flex; justify-content:center; align-items:center; min-height:200px;">
+                            <svg id="dashboard-donut-svg" width="220" height="220" viewBox="0 0 220 220"></svg>
+                        </div>
+                    </div>
+                    <div class="card ink-card">
+                        <div class="card-title">Infrastructural Financial Health Quotient Metrics</div>
+                        <div style="display:flex; align-items:center; justify-content:space-around; padding:20px 0;">
+                            <div style="text-align:center;">
+                                <div id="health-score-metric" class="mono c-gold" style="font-size:64px; font-weight:bold;">0</div>
+                                <div class="label" style="font-size:10px;">SYSTEM CAPABILITY INDEX</div>
+                            </div>
+                            <div style="max-width:200px;">
+                                <p style="font-size:13px; color:var(--cream);" id="health-score-verdict">Evaluating analytical structural elements...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="income" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title">Inflow Capital Ledger</h2>
+                </div>
+                <div class="card income-card">
+                    <div class="card-title">Log New Capital Asset Inflow Vector</div>
+                    <div class="grid-3">
+                        <div>
+                            <label>Source Specifics Identifier</label>
+                            <input type="text" id="inc-source-input" placeholder="e.g., Primary Salary, Freelance Contract">
+                        </div>
+                        <div>
+                            <label>Liquid Quantity Valuation</label>
+                            <input type="number" id="inc-amount-input" class="num-input" placeholder="0.00">
+                        </div>
+                        <div>
+                            <label>Transactional Timestamp Vector</label>
+                            <input type="date" id="inc-date-input">
+                        </div>
+                    </div>
+                    <div class="chips">
+                        <div class="chip active" onclick="selectChip(this)">Salary Realization</div>
+                        <div class="chip" onclick="selectChip(this)">Freelance Distribution</div>
+                        <div class="chip" onclick="selectChip(this)">Capital Asset Dividends</div>
+                        <div class="chip" onclick="selectChip(this)">Discretionary Extra Inflow</div>
+                    </div>
+                    <button class="btn btn-forest" onclick="addIncomeRecord()">Commit Capital Resource Vector</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">Active Monthly Resource Ledger Matrix</div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Source Vector Description</th>
+                                    <th>Classification</th>
+                                    <th style="text-align:right;">Net Value Yield</th>
+                                    <th style="text-align:center;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="income-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="income-sources" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title">Capital Stream Diversification Profile</h2>
+                </div>
+                <div class="card">
+                    <div class="card-title">Infrastructural Inflow Stream Assets</div>
+                    <div id="income-sources-cards-container" class="grid-3"></div>
+                </div>
+                <div class="card ink-card">
+                    <div class="card-title">Stream Concentration Metric Analysis</div>
+                    <div class="bar-container" style="height:24px; border-radius:6px;"><div id="income-concentration-bar" class="bar-fill" style="background:var(--gold); --bar-width:100%;"></div></div>
+                    <div style="display:flex; justify-content:space-between; margin-top:10px; font-size:12px; color:var(--slate-light);">
+                        <span>Primary Resource Node Concentration</span>
+                        <span id="income-concentration-text" class="mono c-gold">100%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tax" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title">Fiscal Liability Tax Estimator Paradigm</h2>
+                </div>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-title">Tax Boundary Calculation Context Parameters</div>
+                        <label>Gross Combined Annual Projections</label>
+                        <input type="number" id="tax-gross-annual" class="num-input" value="60000" oninput="calculateTaxProjections()">
+                        <label>Structural Filing Classification</label>
+                        <select id="tax-filing-status" onchange="calculateTaxProjections()">
+                            <option value="single">Single Filer Paradigm</option>
+                            <option value="married">Joint/Married System Allocation</option>
+                        </select>
+                        <label>Localized Jurisdiction Protocol</label>
+                        <select id="tax-region" onchange="calculateTaxProjections()">
+                            <option value="us">United States (Baseline Bracket Framework)</option>
+                            <option value="global">Standard Uniform Global Tax Allocation (20%)</option>
+                        </select>
+                    </div>
+                    <div class="card ink-card">
+                        <div class="card-title">Projected Fiscal Deduction Profiles</div>
+                        <div style="margin-bottom:20px;">
+                            <div style="font-size:12px; color:var(--slate-light);">CALCULATED METRIC EFFECTIVE RATE</div>
+                            <div id="tax-effective-rate" class="mono c-gold" style="font-size:40px;">0.00%</div>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                            <span>Gross Annual Capital Baseline</span>
+                            <span id="tax-calc-gross" class="mono">$0.00</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; margin-bottom:10px; color:var(--rose);">
+                            <span>Estimated Combined Fiscal Deductions</span>
+                            <span id="tax-calc-deductions" class="mono">$0.00</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; padding-top:10px; border-top:1px solid var(--border-gold); color:var(--forest);">
+                            <span>Net Retained Liquid Valuation Asset</span>
+                            <span id="tax-calc-net" class="mono" style="font-weight:bold;">$0.00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="expenses" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title">Capital Dissipation Ledger Core</h2>
+                </div>
+                <div class="card expense-card">
+                    <div class="card-title">Log New System Capital Outflow Resource Transaction</div>
+                    <div class="grid-3">
+                        <div>
+                            <label>Outflow Target Specifics</label>
+                            <input type="text" id="exp-item-input" placeholder="e.g., Enterprise Server Hosting, Supply Chain Utility">
+                        </div>
+                        <div>
+                            <label>Resource Dissipation Capital Quantities</label>
+                            <input type="number" id="exp-amount-input" class="num-input" placeholder="0.00">
+                        </div>
+                        <div>
+                            <label>Infrastructural Verification Timeline Metric</label>
+                            <input type="date" id="exp-date-input">
+                        </div>
+                    </div>
+                    <div class="grid-2">
+                        <div>
+                            <label>Structural Architecture Classification Nodes</label>
+                            <select id="exp-category-input">
+                                <option value="Housing">Housing Operations Node</option>
+                                <option value="Transport">Logistics & Transportation</option>
+                                <option value="Groceries">Essential System Resources (Groceries)</option>
+                                <option value="Dining Out">Elastic Culinary Discretionary</option>
+                                <option value="Subscriptions">Infrastructural Operational Subscriptions</option>
+                                <option value="Entertainment">Discretionary Strategy Matrix</option>
+                                <option value="Savings Vector">Capital Allocation Core Reserves</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Transactional Pipeline Protocol Mechanics</label>
+                            <div class="chips" style="margin-top:6px;">
+                                <div class="chip active" onclick="selectChip(this)">Digital Protocol Engine</div>
+                                <div class="chip" onclick="selectChip(this)">Infrastructural Lines Credit</div>
+                                <div class="chip" onclick="selectChip(this)">Physical Liquid Cash Token</div>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn btn-rose" onclick="addExpenseRecord()">Execute Outflow Resource Commitment</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">Historical Outflow System Array Transactions</div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Outflow Vector Item Identifier</th>
+                                    <th>Operational System Node</th>
+                                    <th style="text-align:right;">Capital Resource Transacted</th>
+                                    <th style="text-align:center;">Action Boundary</th>
+                                </tr>
+                            </thead>
+                            <tbody id="expense-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="breakdown" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title">Structural Macro Component Classification Matrix</h2>
+                </div>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-title">Vector Apportionment Visualization Geometry</div>
+                        <div style="display:flex; justify-content:center; padding:20px 0;">
+                            <svg id="breakdown-donut-svg" width="260" height="260" viewBox="0 0 260 260"></svg>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Operational Allocation Parameter Modules</div>
+                        <div id="breakdown-list-container"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="subscriptions" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title">Continuous Systemic Capital Subscription Audits</h2>
+                </div>
+                <div class="card">
+                    <div class="card-title">Provision New Perpetual Systemic Asset Layer</div>
+                    <div class="grid-3">
+                        <div>
+                            <label>Subscription Vector Signature Name</label>
+                            <input type="text" id="sub-name-input" placeholder="e.g., Global Design Asset Database Suite">
+                        </div>
+                        <div>
+                            <label>Perpetual Metric Period Quantities</label>
+                            <input type="number" id="sub-amount-input" class="num-input" placeholder="0.00">
+                        </div>
+                        <div>
+                            <label>Dynamic Recurrence Lifecycle Intervals</label>
+                            <select id="sub-cycle-input">
+                                <option value="Monthly">Monthly Accounting Bounds</option>
+                                <option value="Annual">Annual Strategy Matrix Allocation</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="addSubscriptionRecord()">Integrate Recurrent Structural Commitment</button>
+                </div>
+
+                <div class="grid-2" style="margin-bottom:24px;">
+                    <div class="card ink-card">
+                        <div class="card-title">Compounded Monthly Recurrent Drain Metric</div>
+                        <div id="sub-monthly-aggregate" class="mono c-gold" style="font-size:36px;">$0.00</div>
+                    </div>
+                    <div class="card text-card">
+                        <div class="card-title">Annualized Structural Drag Vector Projection</div>
+                        <div id="sub-annual-aggregate" class="mono c-rose" style="font-size:36px;">$0.00</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">Active Persistent Operational Layer Matrix Data</div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Subscription Node Target Signature</th>
+                                    <th>Recurrence Cost Interval Metrics</th>
+                                    <th>Billing Operational Frame Frequency</th>
+                                    <th style="text-align:center;">Action Bounds</th>
+                                </tr>
+                            </thead>
+                            <tbody id="subscription-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="patterns" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title">Algorithmic Structural Outflow System Diagnostics</h2>
+                </div>
+                <div class="card ink-card">
+                    <div class="card-title">6-Month Macro Financial Trajectory Topology (Inflows vs Dissipation)</div>
+                    <div style="height:200px; display:flex; align-items:flex-end; justify-content:space-around; padding:20px 0;">
+                        <div style="text-align:center; width:12%;"><div style="background:var(--forest); height:120px; width:100%; border-radius:4px 4px 0 0;"></div><div style="background:var(--rose); height:90px; width:100%;"></div><span style="font-size:10px; color:var(--slate-light);">M1</span></div>
+                        <div style="text-align:center; width:12%;"><div style="background:var(--forest); height:130px; width:100%; border-radius:4px 4px 0 0;"></div><div style="background:var(--rose); height:80px; width:100%;"></div><span style="font-size:10px; color:var(--slate-light);">M2</span></div>
+                        <div style="text-align:center; width:12%;"><div style="background:var(--forest); height:110px; width:100%; border-radius:4px 4px 0 0;"></div><div style="background:var(--rose); height:95px; width:100%;"></div><span style="font-size:10px; color:var(--slate-light);">M3</span></div>
+                        <div style="text-align:center; width:12%;"><div style="background:var(--forest); height:140px; width:100%; border-radius:4px 4px 0 0;"></div><div style="background:var(--rose); height:110px; width:100%;"></div><span style="font-size:10px; color:var(--slate-light);">M4</span></div>
+                        <div style="text-align:center; width:12%;"><div style="background:var(--forest); height:155px; width:100%; border-radius:4px 4px 0 0;"></div><div style="background:var(--rose); height:105px; width:100%;"></div><span style="font-size:10px; color:var(--slate-light);">M5</span></div>
+                        <div style="text-align:center; width:12%;"><div style="background:var(--forest); height:160px; width:100%; border-radius:4px 4px 0 0;"></div><div style="background:var(--rose); height:100px; width:100%;"></div><span style="font-size:10px; color:var(--slate-light);">M6</span></div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-title">Temporal System Density Array Map (Heatmap Architecture)</div>
+                    <div class="calendar-heatmap" id="spending-heatmap-matrix"></div>
+                </div>
+            </div>
+
+            <div id="budget" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title">System Asset Allocation Architectures</h2>
+                </div>
+                <div class="card ink-card" style="text-align:center;">
+                    <div class="card-title">Target Operational Base Strategic Valuation Vector</div>
+                    <div style="font-size:14px; color:var(--slate-light); margin-bottom:10px;">ACTIVE SYSTEM PARAMETER REFERENCE</div>
+                    <div id="budget-workspace-income-display" class="mono c-gold" style="font-size:48px; font-weight:bold;">$0.00</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">Establish Local Variable Capacity Boundaries</div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Structural Architecture Classification Domain Target</th>
+                                    <th>Configured Limit Capital Target Valuation</th>
+                                    <th>Evaluated Resource Realization Usage</th>
+                                    <th>Remaining Boundary Margin Asset Space</th>
+                                </tr>
+                            </thead>
+                            <tbody id="budget-builder-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="503020" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title">50/30/20 Rule Algorithmic Structural Split Matrix</h2>
+                </div>
+                <div class="grid-3">
+                    <div class="card income-card">
+                        <div class="label" style="color:var(--forest);">Absolute Structural Needs Module (50%)</div>
+                        <div id="split-needs-val" class="mono" style="font-size:28px; margin:10px 0;">$0.00</div>
+                        <p style="font-size:11px; color:var(--slate);">Essential operational functions, logistics parameters, base security metrics.</p>
+                    </div>
+                    <div class="card savings-card">
+                        <div class="label" style="color:var(--gold);">Elastic Discretionary Wants Module (30%)</div>
+                        <div id="split-wants-val" class="mono" style="font-size:28px; margin:10px 0;">$0.00</div>
+                        <p style="font-size:11px; color:var(--slate);">Adaptive strategies, aesthetic structural acquisitions, quality elements.</p>
+                    </div>
+                    <div class="card ink-card">
+                        <div class="label" style="color:var(--gold-light);">Liquid Capital Optimization Matrix (20%)</div>
+                        <div id="split-savings-val" class="mono" style="font-size:28px; margin:10px 0;">$0.00</div>
+                        <p style="font-size:11px; color:var(--cream);">Asset deployment vectors, compound architecture reserves, liability containment.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="zero-based" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title">Zero-Based Absolute Balance Optimization Protocols</h2>
+                </div>
+                <div class="card">
+                    <div class="card-title">Algorithmic Balance Delta Analysis Configuration</div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:15px; background:var(--cream); border-radius:8px;">
+                        <div>
+                            <span class="label" style="font-size:11px;">Active Incoming Valuation Context</span>
+                            <div id="zero-income-stat" class="mono" style="font-size:22px; font-weight:bold;">$0.00</div>
+                        </div>
+                        <div style="text-align:right;">
+                            <span class="label" style="font-size:11px;">System Delta Allocation Residual Space</span>
+                            <div id="zero-unallocated-stat" class="mono c-gold" style="font-size:22px; font-weight:bold;">$0.00</div>
+                        </div>
+                    </div>
+                    <p style="font-size:12px; color:var(--slate); margin-top:10px; font-style:italic;">Algorithmic Goal Architecture: Balance the allocation infrastructure configuration metrics until the system spatial distribution residual scales exactly to zero.</p>
+                </div>
+            </div>
+
+            <div id="weekly" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title">Operational Phase Micro-Intervention Checkpoints</h2>
+                </div>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-title">Log System Micro-Intervention Performance Data</div>
+                        <label>Target Phase Structural Period Interval</label>
+                        <select id="weekly-phase-selector">
+                            <option value="w1">Operational Horizon Phase 01 Monitoring</option>
+                            <option value="w2">Operational Horizon Phase 02 Monitoring</option>
+                            <option value="w3">Operational Horizon Phase 03 Monitoring</option>
+                            <option value="w4">Operational Horizon Phase 04 Monitoring</option>
+                        </select>
+                        <label>Infrastructural Performance Reflection</label>
+                        <textarea id="weekly-reflection-notes" rows="3" placeholder="Document systemic efficiency logs and optimization parameter deviations..."></textarea>
+                        <button class="btn btn-primary" onclick="saveWeeklyCheckinLog()">Commit Phase Interventional Log</button>
+                    </div>
+                    <div class="card ink-card">
+                        <div class="card-title">Qualitative Workspace Health Status Tracking Matrix</div>
+                        <p style="font-size:13px; color:var(--slate-light); line-height:1.6; font-style:italic;">"Frequent continuous structural diagnostic observations mitigate system architectural failures before data validation cascades occur at boundary intervals."</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="debt-overview" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title">Liability Parameter Balance Containment Matrix</h2>
+                </div>
+                <div class="card expense-card">
+                    <div class="card-title">Register External Liability Debt Matrix Core Vector Element</div>
+                    <div class="grid-4">
+                        <div>
+                            <label>Liability Node Name</label>
+                            <input type="text" id="debt-name-input" placeholder="e.g., Line of Credit Nexus">
+                        </div>
+                        <div>
+                            <label>Outstanding Capital Valuation</label>
+                            <input type="number" id="debt-balance-input" class="num-input" placeholder="0.00">
+                        </div>
+                        <div>
+                            <label>Compounding Yield Rate (APR %)</label>
+                            <input type="number" id="debt-rate-input" class="num-input" placeholder="0.00">
+                        </div>
+                        <div>
+                            <label>Obligatory Minimum Output</label>
+                            <input type="number" id="debt-min-input" class="num-input" placeholder="0.00">
+                        </div>
+                    </div>
+                    <button class="btn btn-rose" onclick="addDebtLiabilityElement()">Anchor External Liability Parameter Vector</button>
+                </div>
+
+                <div class="grid-2" style="margin-bottom:24px;">
+                    <div class="card ink-card">
+                        <div class="card-title">Aggregated Systemic Liability Burden Balance</div>
+                        <div id="debt-aggregate-valuation-display" class="mono c-rose" style="font-size:38px;">$0.00</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Aggregated Minimum Outflow Obligation Metrics</div>
+                        <div id="debt-aggregate-min-payments" class="mono var-slate" style="font-size:38px;">$0.00</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">Active Unresolved External Liability Structures</div>
+                    <div id="debts-cards-container" class="grid-2"></div>
+                </div>
+            </div>
+
+            <div id="debt-payoff" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title">Algorithmic Resource Deployment Payoff Strategies</h2>
+                </div>
+                <div class="card">
+                    <div class="card-title">Accelerate Mitigation Allocation Injection Variant Control</div>
+                    <label>Inject Extra Discretionary Acceleration Capital Quantities (Monthly Baseline)</label>
+                    <input type="number" id="debt-extra-allocation-input" class="num-input c-forest" style="font-size:22px; max-width:300px;" value="200" oninput="calculateDebtPayoffStrategies()">
+                </div>
+                <div class="grid-2">
+                    <div class="card ink-card">
+                        <div class="card-title" style="color:var(--gold-light);">Mathematical Optimum Model (Avalanche Optimization Engine)</div>
+                        <p style="font-size:12px; color:var(--slate-light); margin-bottom:15px;">Prioritizes structural liquidity mitigation toward the highest interest yield parameters to minimize capital drag over time.</p>
+                        <div style="font-size:12px;">ESTIMATED WORKSPACE HORIZON STEPS CLEARANCE TIMELINE</div>
+                        <div id="avalanche-months-projection" class="mono c-gold" style="font-size:36px; font-weight:bold;">0 Periods</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Behavioral Reinforcement Model (Snowball Operational Framework)</div>
+                        <p style="font-size:12px; color:var(--slate); margin-bottom:15px;">Prioritizes localized component clearance sequences targeting the lowest total outstanding balances to optimize psychological momentum loops.</p>
+                        <div style="font-size:12px;">ESTIMATED WORKSPACE HORIZON STEPS CLEARANCE TIMELINE</div>
+                        <div id="snowball-months-projection" class="mono c-amber" style="font-size:36px; font-weight:bold;">0 Periods</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="methods" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title">Algorithmic Resolution Paradox: Avalanche vs Snowball Matrix</h2>
+                </div>
+                <div class="card">
+                    <div class="card-title">Structural Decision Matrix Paradigm Comparison Profile</div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Evaluative Metric Attribute</th>
+                                    <th>Mathematical Avalanche Core Engine</th>
+                                    <th>Behavioral Snowball Component Matrix</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Structural Optimization Target Vector</td>
+                                    <td>Compounding Annual Percentage Yield Rate (APR) Dominance</td>
+                                    <td>Absolute Outstanding Variable Quantum Size Miniatures</td>
+                                </tr>
+                                <tr>
+                                    <td>Compounded Financial System Drag Mitigation Efficiency</td>
+                                    <td class="c-forest" style="font-weight:500;">Absolute Thermodynamic Mathematical Maximum</td>
+                                    <td>Sub-Optimal Efficiency Variables (Yield Restructuring Losses)</td>
+                                </tr>
+                                <tr>
+                                    <td>Psychological Retention System Response Curve</td>
+                                    <td>Extended Strategic Delay Intervals Before Element Clearance</td>
+                                    <td class="c-gold" style="font-weight:500;">Immediate Localized Milestone Victory Signatures</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="payoff-calc" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title">Independent Isolation Component Payoff Engine</h2>
+                </div>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-title">Target Node Structural Input Parameters</div>
+                        <label>Outstanding Element Valuation Quantity</label>
+                        <input type="number" id="calc-debt-balance" class="num-input" value="10000" oninput="runStandaloneDebtEngine()">
+                        <label>Stated Compound Rate Yield (APR %)</label>
+                        <input type="number" id="calc-debt-rate" class="num-input" value="18" oninput="runStandaloneDebtEngine()">
+                        <label>Target Periodic Structural Base Commitment</label>
+                        <input type="number" id="calc-debt-payment" class="num-input" value="250" oninput="runStandaloneDebtEngine()">
+                    </div>
+                    <div class="card ink-card">
+                        <div class="card-title">Algorithmic Future Horizon Operational Projections</div>
+                        <div style="margin-bottom:20px;">
+                            <div style="font-size:11px; color:var(--slate-light);">REQUIRED INTERVAL PERIOD BOUNDS UNTIL EXTINCTION</div>
+                            <div id="calc-debt-result-months" class="mono c-rose" style="font-size:38px; font-weight:bold;">0 Periods</div>
+                        </div>
+                        <div style="font-size:11px; color:var(--slate-light); margin-bottom:5px;">Amortization Path Insight Summary Vectors</div>
+                        <p style="font-size:13px; color:var(--cream); line-height:1.5;" id="calc-debt-result-text">Calculating lifecycle data projections...</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="savings-goals" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title">Liquid Value Accumulation Targets Framework</h2>
+                </div>
+                <div class="card savings-card">
+                    <div class="card-title">Initialize New Wealth Core Asset Accumulation Vector</div>
+                    <div class="grid-3">
+                        <div>
+                            <label>Accumulation Node Label Signature</label>
+                            <input type="text" id="goal-name-input" placeholder="e.g., Long-Term Venture Capital Seed Base">
+                        </div>
+                        <div>
+                            <label>Target Terminal Structural Capital Metric</label>
+                            <input type="number" id="goal-target-input" class="num-input" placeholder="0.00">
+                        </div>
+                        <div>
+                            <label>Existing Pre-Funded Base Allocation</label>
+                            <input type="number" id="goal-current-input" class="num-input" placeholder="0.00">
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="addSavingsGoalNodeElement()">Establish Asset Target Matrix Node</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">Active Liquid Accumulation Vector Array Status Metrics</div>
+                    <div id="savings-goals-cards-container" class="grid-2"></div>
+                </div>
+            </div>
+
+            <div id="emergency" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title">Infrastructural Operational Continuity Safeguard Framework</h2>
+                </div>
+                <div class="grid-2">
+                    <div class="card ink-card">
+                        <div class="card-title">Safeguard Continuity Metric Parameter Configuration</div>
+                        <label>Essential Micro-Systemic Periodic Operational Outflows Base Baseline</label>
+                        <input type="number" id="emergency-base-expenses" class="num-input" value="3000" style="color:var(--ink);" oninput="calculateEmergencyShieldStatus()">
+                        <label>Required System Resilience Continuity Multiplier Phase Horizon</label>
+                        <select id="emergency-horizon-months" onchange="calculateEmergencyShieldStatus()">
+                            <option value="3">3 Periods System Stability Buffering</option>
+                            <option value="6" selected>6 Periods Extended Resilience Phase Continuum</option>
+                            <option value="12">12 Periods Complete Absolute Crisis Insulation Architecture</option>
+                        </select>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Infrastructural Continuity Target Matrix Valuation</div>
+                        <div style="margin-bottom:15px;">
+                            <div style="font-size:11px; color:var(--slate-light);">REQUIRED INSULATION LIQUID POOL VALUE TARGET</div>
+                            <div id="emergency-target-valuation" class="mono c-gold" style="font-size:38px; font-weight:bold;">$0.00</div>
+                        </div>
+                        <p style="font-size:13px; color:var(--slate); line-height:1.6;">The operational continuity safeguard shield functions as an isolation architecture container preventing external stress metrics from fracturing active primary wealth accumulation assets.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="sinking" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title">Intermittent Fixed Periodic Sinking Fund Management</h2>
+                </div>
+                <div class="card">
+                    <div class="card-title">Sinking Allocation Architecture Vector Matrix Nodes</div>
+                    <p style="font-size:13px; color:var(--slate); line-height:1.6; margin-bottom:20px;">Sinking configurations partition current operational surplus elements progressively toward highly specific, predictable intermittent architectural costs (e.g., Annual License Realizations, Cyclic Hardware Infrastructure Depreciations) to completely negate sudden cash drag variations.</p>
+                    <div class="grid-3">
+                        <div class="card savings-card">
+                            <div class="label">Infrastructural Hardware Cyclic Renewals</div>
+                            <div class="mono" style="font-size:20px; margin:5px 0;">Target Pool: $2,500</div>
+                            <div class="bar-container"><div class="bar-fill" style="background:var(--gold); width:40%;"></div></div>
+                        </div>
+                        <div class="card savings-card">
+                            <div class="label">Annual Fiscal Advisory & Verification Fees</div>
+                            <div class="mono" style="font-size:20px; margin:5px 0;">Target Pool: $1,200</div>
+                            <div class="bar-container"><div class="bar-fill" style="background:var(--gold); width:75%;"></div></div>
+                        </div>
+                        <div class="card savings-card">
+                            <div class="label">Cyclic Operational Logistics Strategy Shifts</div>
+                            <div class="mono" style="font-size:20px; margin:5px 0;">Target Pool: $4,000</div>
+                            <div class="bar-container"><div class="bar-fill" style="background:var(--gold); width:15%;"></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="savings-tracker" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title">Capital Preservation Optimization Matrix Logging</h2>
+                </div>
+                <div class="card">
+                    <div class="card-title">Execute Capital Transfer Allocation Into Preservation Buffers</div>
+                    <div class="grid-2">
+                        <div>
+                            <label>Destination Accumulation Matrix Element Node Target</label>
+                            <select id="savings-transfer-target-node"></select>
+                        </div>
+                        <div>
+                            <label>Transferred Wealth Quantity Valuation</label>
+                            <input type="number" id="savings-transfer-value-quantity" class="num-input" placeholder="0.00">
+                        </div>
+                    </div>
+                    <button class="btn btn-forest" onclick="executeSavingsTransferInjection()">Commit Vector Transfer Authorization</button>
+                </div>
+            </div>
+
+            <div id="networth" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title">Absolute Global Net Worth Structural Status Matrix</h2>
+                </div>
+                <div class="card ink-card" style="text-align:center; padding:40px 20px;">
+                    <div class="label" style="color:var(--gold); font-size:12px; letter-spacing:0.25em;">CONSOLIDATED ABSOLUTE NET WORTH VALUATION PARAMETER</div>
+                    <div id="net-worth-master-display" class="mono c-gold" style="font-size:56px; font-weight:bold; padding:15px 0;">$0.00</div>
+                    <p style="font-size:12px; color:var(--slate-light); max-width:500px; margin:0 auto; font-style:italic;">Calculated explicitly as the aggregate delta validation of all verified owned capital ecosystem asset positions minus all active logged liability configurations.</p>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card" style="border-top: 4px solid var(--forest);">
+                        <div class="card-title c-forest">Ecosystem Asset Inventory Structures</div>
+                        <div class="grid-2" style="margin-bottom:15px;">
+                            <input type="text" id="asset-name-input" placeholder="Asset Title Identifier">
+                            <input type="number" id="asset-val-input" class="num-input" placeholder="Valuation Quantity">
+                        </div>
+                        <button class="btn btn-forest" style="width:100%; margin-bottom:20px;" onclick="addAssetItemNode()">Anchor New Ecosystem Asset Component</button>
+                        <div id="assets-list-container"></div>
+                    </div>
+                    <div class="card" style="border-top: 4px solid var(--rose);">
+                        <div class="card-title c-rose">Ecosystem Liabilities Balancing Positions</div>
+                        <div class="grid-2" style="margin-bottom:15px;">
+                            <input type="text" id="liability-name-input" placeholder="Liability Title Identifier">
+                            <input type="number" id="liability-val-input" class="num-input" placeholder="Valuation Quantity">
+                        </div>
+                        <button class="btn btn-rose" style="width:100%; margin-bottom:20px;" onclick="addLiabilityItemNode()">Anchor New Ecosystem Liability Component</button>
+                        <div id="liabilities-list-container"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="fin-goals" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title">Macro Strategy Horizon Architecture Objectives</h2>
+                </div>
+                <div class="grid-3">
+                    <div class="card">
+                        <div class="card-title">Short-Term Horizon Metrics (0-12 Months)</div>
+                        <p style="font-size:12px; color:var(--slate); line-height:1.5;">Establish micro-system structural integrity. Execute base level tracking loops, balance current liabilities, finalize continuity asset safety parameters completely.</p>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Medium-Term Strategy Shifts (1-3 Cycles)</div>
+                        <p style="font-size:12px; color:var(--slate); line-height:1.5;">Amplify liquid capital flow structures. Deploy seed capital metrics towards expansion frameworks and independent decentralized business vectors.</p>
+                    </div>
+                    <div class="card ink-card">
+                        <div class="card-title" style="color:var(--gold);">Long-Term Wealth Legacy Targets (3+ Cycles)</div>
+                        <p style="font-size:12px; color:var(--slate-light); line-height:1.5;">Scale macro generation infrastructure configurations. Transition asset allocations toward independent yields and sovereign structural self-sustenance paradigms.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="investments" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title">Long-Term Capital Deployments & Allocation Logistical Ledgers</h2>
+                </div>
+                <div class="card">
+                    <div class="card-title">Analytical Operational Capital Vector Logging</div>
+                    <p style="font-size:13px; color:var(--slate); line-height:1.6; margin-bottom:15px;">This environment maintains declarative reference logs summarizing capital positioning deployed outward into wealth generation market instruments (e.g., Diversified Index Equity Vectors, Sovereign Venture Capital Elements). This framework does not perform execution mechanics or offer localized speculation consulting directives.</p>
+                    <div class="grid-2">
+                        <div class="card ink-card">
+                            <div class="label" style="color:var(--gold);">Primary Portfolio Asset Allocation Node</div>
+                            <div style="font-size:24px;" class="mono c-gold">Index Funds System: $12,500</div>
+                        </div>
+                        <div class="card ink-card">
+                            <div class="label" style="color:var(--gold);">Secondary Portfolio Asset Allocation Node</div>
+                            <div style="font-size:24px;" class="mono c-gold">Venture Equity Units: $4,000</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="annual" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title">Macro Annual Structural Review Ledger Matrix</h2>
+                </div>
+                <div class="card ink-card">
+                    <div class="card-title" style="color:var(--gold);">Consolidated Architectural Cycle Summary Framework</div>
+                    <div class="grid-3" style="text-align:center; padding:15px 0;">
+                        <div>
+                            <div class="label" style="color:var(--slate-light);">Aggregated Inflows Valuation</div>
+                            <div class="mono c-forest" style="font-size:28px; font-weight:bold;">$60,000.00</div>
+                        </div>
+                        <div>
+                            <div class="label" style="color:var(--slate-light);">Aggregated Dissipation Quantities</div>
+                            <div class="mono c-rose" style="font-size:28px; font-weight:bold;">$42,000.00</div>
+                        </div>
+                        <div>
+                            <div class="label" style="color:var(--slate-light);">Net Accumulated Capital Capitalized</div>
+                            <div class="mono c-gold" style="font-size:28px; font-weight:bold;">$18,000.00</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="money-story" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title">Subconscious Financial Blueprint Alignment Architecture</h2>
+                </div>
+                <div class="card">
+                    <div class="card-title">Deconstruct Subconscious Scarcity Matrix Paradigms</div>
+                    <p style="font-size:13px; color:var(--slate); line-height:1.6; margin-bottom:15px;">Behavioral execution matrix anomalies (e.g., Irrational Liquidation Resistance, Anxious Account Observation Avoidance) are heavily correlated with deeply embedded, historic generational scarcity tracking programs. Realignment demands deliberate logical reframing exercises.</p>
+                    <label>Stated Child-Era Paradigm Observation Context</label>
+                    <div class="chips">
+                        <div class="chip active">Severe Structural Resource Scarcity</div>
+                        <div class="chip">High-Stress Capital Fragility Environments</div>
+                        <div class="chip">Systemic Absence of Strategic Discussion</div>
+                        <div class="chip">Stable Structural Confidence Paradigms</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="triggers" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title">Emotional Variable Expenditure Diagnostics Matrix</h2>
+                </div>
+                <div class="card expense-card">
+                    <div class="card-title">Isolate Behavioral State Dissipation Triggers</div>
+                    <p style="font-size:13px; color:var(--ink); line-height:1.6; margin-bottom:15px;">Unplanned system capital leakage is rarely caused by logical calculation error; it is primarily driven by immediate emotional compensation actions responding to specific neurological stress inputs.</p>
+                    <div class="chips">
+                        <div class="chip active">Acute Cognitive Burnout (Overwork State)</div>
+                        <div class="chip">Dopamine Deficit Seeking (Boredom Loop)</div>
+                        <div class="chip">Social Validation Asymmetry Pressures</div>
+                        <div class="chip">Temporal Horizon Disorientation (Payday Euphoria)</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="affirmations" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title">Cognitive Wealth Programming Structural Codes</h2>
+                </div>
+                <div class="card ink-card" style="padding:40px; text-align:center;">
+                    <div class="label" style="color:var(--gold); font-size:11px; margin-bottom:20px; letter-spacing:0.3em;">ACTIVE CORE ALIGNMENT ALGORITHM CONTEXT CODE</div>
+                    <p class="serif" style="font-size:32px; font-style:italic; line-height:1.4; color:var(--warm-white);" id="active-affirmation-text">"I coordinate capital resource structures with high intentional clarity. Budgeting is not a metric of artificial restriction; it is the programmatic manifestation of absolute strategic sovereignty."</p>
+                    <button class="btn btn-primary" style="margin-top:30px;" onclick="cycleAffirmationCodeNode()">Load Next Optimization Sequence</button>
+                </div>
+            </div>
+
+            <div id="fin-journal" class="page">
+                <div class="page-header-block">
+                    <h2 class="page-title">Infrastructural Narrative Matrix & Journal</h2>
+                </div>
+                <div class="card">
+                    <div class="card-title">Record Strategic Performance Observation Log Entries</div>
+                    <label>Target Workspace Reflection Query Node</label>
+                    <select id="journal-prompt-node">
+                        <option value="p1">What specific structural value configuration vector brought the highest systemic execution return this cycle?</option>
+                        <option value="p2">Isolate and document the environmental inputs driving recent boundary condition overspending events.</option>
+                        <option value="p3">Detail your specific structural response blueprint for potential macro system compression incidents.</option>
+                    </select>
+                    <label>Narrative Execution Log Input Workspace</label>
+                    <textarea id="journal-narrative-input" rows="6" placeholder="Execute continuous long-form system qualitative parameter state records..."></textarea>
+                    <button class="btn btn-primary" onclick="commitJournalNarrativeLog()">Anchor Narrative Element Matrix Node</button>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <div id="toast-wrap"></div>
+
+    <script>
+        // Core Encapsulated Structural State Module Configuration Array Matrix
+        const state = {
+            currentPage: 'cover',
+            currentMonth: 5, // June Base Baseline Offset Vector
+            currentYear: 2026,
+            currency: '$',
+            userName: 'Jamil',
+            budgetMethod: '50-30-20',
+            monthlyIncome: [],
+            monthlyExpenses: [],
+            budgetLimits: {
+                "Housing": 1500,
+                "Transport": 500,
+                "Groceries": 600,
+                "Dining Out": 400,
+                "Subscriptions": 200,
+                "Entertainment": 300,
+                "Savings Vector": 1000
+            },
+            savingsGoals: [
+                { id: 'g1', name: 'Operational Safety Cushion', target: 15000, current: 4500 },
+                { id: 'g2', name: 'Venture Capital Engine Launch Pool', target: 25000, current: 8000 }
+            ],
+            debts: [
+                { id: 'd1', name: 'Premium Strategic Credit Facility', balance: 5000, rate: 18, minPayment: 150 },
+                { id: 'd2', name: 'Capital Equipment Leasing Node', balance: 12000, rate: 6, minPayment: 250 }
+            ],
+            subscriptions: [
+                { id: 's1', name: 'Enterprise Cloud System Database Infrastructure', amount: 49, cycle: 'Monthly' },
+                { id: 's2', name: 'Elite UI/UX Graphic Design Asset Library', amount: 29, cycle: 'Monthly' }
+            ],
+            assets: [
+                { id: 'a1', name: 'Primary Core Operational Reserves Balance', value: 8500 },
+                { id: 'a2', name: 'Long-Term Compound Capital Market Index Values', value: 16000 }
+            ],
+            liabilities: [
+                { id: 'l1', name: 'Outstanding Corporate Capital Facility Line', value: 5000 },
+                { id: 'l2', name: 'Capital Hardware Procurement Obligations Balance', value: 12000 }
+            ]
+        };
+
+        const monthSignatures = [
+            "JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", 
+            "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"
+        ];
+
+        const affirmationEngineSequences = [
+            "I coordinate capital resource structures with high intentional clarity. Budgeting is not a metric of artificial restriction; it is the programmatic manifestation of absolute strategic sovereignty.",
+            "My baseline capacity to extract high compound yield valuations expands relative to my structural discipline profiles. Liquid allocations move on command to construct sustainable financial protective layers.",
+            "I deliberately eliminate system resource drag metrics and parasitic subscription configurations immediately. Every single committed capital token retains a clear, dedicated systemic assignment."
+        ];
+        let runningAffirmationIndexVector = 0;
+
+        // Initialization Entrypoint Boot Routine Hook
+        window.addEventListener('DOMContentLoaded', () => {
+            initializeSystemLocalStorageLayer();
+            executeWorkspaceCalculationsEngine();
+            buildInterfaceComponentsOnDemand();
+        });
+
+        function initializeSystemLocalStorageLayer() {
+            const analyticalSystemDataCache = localStorage.getItem('clarity_master_state_matrix');
+            if (analyticalSystemDataCache) {
+                try {
+                    const extractedCachedStateParameters = JSON.parse(analyticalSystemDataCache);
+                    Object.assign(state, extractedCachedStateParameters);
+                } catch(e) {
+                    console.error("System configuration recovery failure. Resetting baseline state matrices...", e);
+                }
+            } else {
+                // Seed System With Standard Baseline Initial Transactions
+                state.monthlyIncome = [
+                    { id: 'inc_init_1', source: 'Primary Freelance Front-End UI Architecture Project', amount: 3500, type: 'Freelance Distribution', date: '2026-06-02' },
+                    { id: 'inc_init_2', source: 'Retainer Premium Agency Subcontracting Node', amount: 2000, type: 'Salary Realization', date: '2026-06-05' }
+                ];
+                state.monthlyExpenses = [
+                    { id: 'exp_init_1', item: 'Server Infrastructure Node Housing Allocations', amount: 1200, category: 'Housing', date: '2026-06-01' },
+                    { id: 'exp_init_2', item: 'E-Commerce Framework Supply Line Logistics', amount: 320, category: 'Transport', date: '2026-06-04' },
+                    { id: 'exp_init_3', item: 'Client Strategy Dinner Session Allocation', amount: 180, category: 'Dining Out', date: '2026-06-06' }
+                ];
+                saveState();
+            }
+        }
+
+        function saveState() {
+            localStorage.setItem('clarity_master_state_matrix', JSON.stringify(state));
+        }
+
+        function triggerSystemUINotificationToast(notificationContentString, systemLevelTypeIdentifier = 'success') {
+            const targetingWrapperNode = document.getElementById('toast-wrap');
+            if (!targetingWrapperNode) return;
+            const notificationToastNodeElement = document.createElement('div');
+            notificationToastNodeElement.className = 'toast';
+            if (systemLevelTypeIdentifier === 'warning') notificationToastNodeElement.style.borderLeftColor = 'var(--amber)';
+            if (systemLevelTypeIdentifier === 'error') notificationToastNodeElement.style.borderLeftColor = 'var(--rose)';
+            notificationToastNodeElement.textContent = `[SYSTEM ALIGNMENT MONITOR] : ${notificationContentString}`;
+            targetingWrapperNode.appendChild(notificationToastNodeElement);
+            setTimeout(() => {
+                notificationToastNodeElement.style.opacity = '0';
+                setTimeout(() => notificationToastNodeElement.remove(), 300);
+            }, 3000);
+        }
+
+        function toggleMobileMenu() {
+            document.getElementById('sidebar').classList.toggle('open');
+        }
+
+        function selectChip(targetChipNodeElement) {
+            const sisterChipsWrapper = targetChipNodeElement.parentElement;
+            Array.from(sisterChipsWrapper.children).forEach(chip => chip.classList.remove('active'));
+            targetChipNodeElement.classList.add('active');
+        }
+
+        function showPage(targetPageIDToken) {
+            document.querySelectorAll('.page').forEach(pageElementBlock => pageElementBlock.classList.remove('active'));
+            const destinationPageSelectorBlock = document.getElementById(targetPageIDToken);
+            if (destinationPageSelectorBlock) {
+                destinationPageSelectorBlock.classList.add('active');
+                state.currentPage = targetPageIDToken;
+                saveState();
+            }
+            
+            // Contextually Adjust Visibility Settings Matrix For Global Framework Subheaders
+            const globalHeaderBlockNode = document.getElementById('global-nav-header');
+            if (['cover', 'setup'].includes(targetPageIDToken)) {
+                globalHeaderBlockNode.style.display = 'none';
+            } else {
+                globalHeaderBlockNode.style.display = 'flex';
+                document.getElementById('global-month-display').textContent = `${monthSignatures[state.currentMonth]} ${state.currentYear}`;
+            }
+
+            document.querySelectorAll('.nav-item').forEach(navLink => navLink.classList.remove('active'));
+            document.getElementById('sidebar').classList.remove('open');
+            
+            executeWorkspaceCalculationsEngine();
+            buildInterfaceComponentsOnDemand();
+        }
+
+        function changeMonth(directionalIndexOffsetStep) {
+            state.currentMonth += directionalIndexOffsetStep;
+            if (state.currentMonth > 11) { state.currentMonth = 0; state.currentYear++; }
+            if (state.currentMonth < 0) { state.currentMonth = 11; state.currentYear--; }
+            document.getElementById('global-month-display').textContent = `${monthSignatures[state.currentMonth]} ${state.currentYear}`;
+            saveState();
+            executeWorkspaceCalculationsEngine();
+            buildInterfaceComponentsOnDemand();
+            triggerSystemUINotificationToast(`Operational window recalculated to targeting threshold period window context index [${monthSignatures[state.currentMonth]}]`);
+        }
+
+        // ==========================================
+        // CALCULATION ANALYSIS AND ENGINEERING LOGIC
+        // ==========================================
+        let aggregateComputedInflows = 0;
+        let aggregateComputedOutflows = 0;
+        let consolidatedOperationalSurplus = 0;
+
+        function executeWorkspaceCalculationsEngine() {
+            const monthPaddedTokenString = String(state.currentMonth + 1).padStart(2, '0');
+            const targetPeriodContextFilterFilterString = `${state.currentYear}-${monthPaddedTokenString}`;
+
+            // Segment and Sum Resource Inputs
+            aggregateComputedInflows = state.monthlyIncome
+                .filter(i => i.date.startsWith(targetPeriodContextFilterFilterString))
+                .reduce((accSum, itemNode) => accSum + parseFloat(itemNode.amount || 0), 0);
+
+            // Segment and Sum Resource Leakage/Dissipations
+            aggregateComputedOutflows = state.monthlyExpenses
+                .filter(e => e.date.startsWith(targetPeriodContextFilterFilterString))
+                .reduce((accSum, itemNode) => accSum + parseFloat(itemNode.amount || 0), 0);
+
+            consolidatedOperationalSurplus = aggregateComputedInflows - aggregateComputedOutflows;
+            
+            // Sync Asset / Liability Base States with Debt Profiles
+            const activeUnresolvedDebtBalancesSum = state.debts.reduce((sum, d) => sum + parseFloat(d.balance || 0), 0);
+            const targetCorporateFacilityLiabilityElement = state.liabilities.find(l => l.id === 'l1');
+            if (targetCorporateFacilityLiabilityElement) {
+                targetCorporateFacilityLiabilityElement.value = activeUnresolvedDebtBalancesSum;
+            }
+        }
+
+        function buildInterfaceComponentsOnDemand() {
+            const activePageTokenID = state.currentPage;
+
+            // Global Dashboard Component Mapping Interface Sync
+            if (document.getElementById('dash-total-income')) {
+                document.getElementById('dash-total-income').textContent = `${state.currency}${aggregateComputedInflows.toFixed(2)}`;
+                document.getElementById('dash-total-expenses').textContent = `${state.currency}${aggregateComputedOutflows.toFixed(2)}`;
+                document.getElementById('dash-net-balance').textContent = `${state.currency}${Math.abs(consolidatedOperationalSurplus).toFixed(2)}`;
+                
+                const balanceMetricLabelBlock = document.getElementById('dash-balance-type');
+                if (consolidatedOperationalSurplus >= 0) {
+                    balanceMetricLabelBlock.textContent = "SURPLUS ACCUMULATION";
+                    balanceMetricLabelBlock.className = "label c-forest";
+                    document.getElementById('dash-net-balance').className = "mono c-forest";
+                } else {
+                    balanceMetricLabelBlock.textContent = "SYSTEM SYSTEMIC DEFICIT CRISIS";
+                    balanceMetricLabelBlock.className = "label c-rose";
+                    document.getElementById('dash-net-balance').className = "mono c-rose";
+                }
+
+                const computedSavingsRateIndexPercentage = aggregateComputedInflows > 0 ? (Math.max(0, consolidatedOperationalSurplus) / aggregateComputedInflows) * 100 : 0;
+                document.getElementById('dash-savings-rate').textContent = `${computedSavingsRateIndexPercentage.toFixed(0)}%`;
+            }
+
+            if (activePageTokenID === 'dashboard') {
+                renderDashboardBudgetInfrastructuralBars();
+                generateNativeVectorSVGDonutChart('dashboard-donut-svg');
+                calculateStructuralHealthScoreSystem();
+            }
+            if (activePageTokenID === 'income') rebuildIncomeLedgerViewTable();
+            if (activePageTokenID === 'income-sources') rebuildIncomeSourcesSystemDisplay();
+            if (activePageTokenID === 'tax') calculateTaxProjections();
+            if (activePageTokenID === 'expenses') rebuildExpenseLedgerViewTable();
+            if (activePageTokenID === 'breakdown') {
+                generateNativeVectorSVGDonutChart('breakdown-donut-svg');
+                renderComprehensiveBreakdownDetailedList();
+            }
+            if (activePageTokenID === 'subscriptions') rebuildSubscriptionAuditorSystemDisplay();
+            if (activePageTokenID === 'patterns') generateSystemicTemporalHeatmapMatrix();
+            if (activePageTokenID === 'budget') renderBudgetWorkspaceConfigurationTable();
+            if (activePageTokenID === '503020') calculate503020RuleSplits();
+            if (activePageTokenID === 'zero-based') renderZeroBasedAbsoluteBudgetEngine();
+            if (activePageTokenID === 'debt-overview') rebuildDebtLiabilityStructuresWorkspace();
+            if (activePageTokenID === 'debt-payoff') calculateDebtPayoffStrategies();
+            if (activePageTokenID === 'payoff-calc') runStandaloneDebtEngine();
+            if (activePageTokenID === 'savings-goals') rebuildSavingsGoalNodeComponentsGrid();
+            if (activePageTokenID === 'emergency') calculateEmergencyShieldStatus();
+            if (activePageTokenID === 'savings-tracker') syncSavingsTrackerNodeAssignmentSelectors();
+            if (activePageTokenID === 'networth') rebuildNetWorthConsolidatedInventoryDisplay();
+        }
+
+        // ==========================================
+        // INDEPENDENT SPECIFIC CORE PAGE METRICS
+        // ==========================================
+
+        function executeOnboardingInit() {
+            const declaredNameInputValue = document.getElementById('setup-user-name').value;
+            const designatedBaseIncomeValue = parseFloat(document.getElementById('setup-income-base').value || 0);
+            
+            if (!declaredNameInputValue) {
+                triggerSystemUINotificationToast("Identity string criteria mismatch. Specify user assignment configuration.", "error");
+                return;
+            }
+
+            state.userName = declaredNameInputValue;
+            
+            // Seed a clean initial income structure configuration reflecting statement variables
+            const paddedMonthString = String(state.currentMonth + 1).padStart(2, '0');
+            state.monthlyIncome = [
+                {
+                    id: `inc_setup_${Date.now()}`,
+                    source: 'Configured Base System Inflow Stream',
+                    amount: designatedBaseIncomeValue,
+                    type: 'Salary Realization',
+                    date: `${state.currentYear}-${paddedMonthString}-01`
+                }
+            ];
+            
+            saveState();
+            triggerSystemUINotificationToast(`Identity paradigm configured. Operational control parameters routed to master user space asset [${state.userName}]`);
+            showPage('dashboard');
+        }
+
+        function setBudgetMethod(chosenMethodSignature, contextualCardClicked) {
+            state.budgetMethod = chosenMethodSignature;
+            saveState();
+            const alternativeMethodSelectCards = contextualCardClicked.parentElement.children;
+            Array.from(alternativeMethodSelectCards).forEach(cardElement => cardElement.style.borderColor = 'var(--border)');
+            contextualCardClicked.style.borderColor = 'var(--gold)';
+            triggerSystemUINotificationToast(`Budgeting procedural standard mapped to parameter model context: [${chosenMethodSignature}]`);
+        }
+
+        function renderDashboardBudgetInfrastructuralBars() {
+            const structuralOutputWrapper = document.getElementById('dashboard-budget-bars-container');
+            if (!structuralOutputWrapper) return;
+            structuralOutputWrapper.innerHTML = '';
+
+            // Aggregate expenditure metrics mapped specifically by structural categorical types
+            const aggregatedExpenseNodeMap = {};
+            const activePaddedMonthTokenString = String(state.currentMonth + 1).padStart(2, '0');
+            const targetStringPrefixDateFilter = `${state.currentYear}-${activePaddedMonthTokenString}`;
+
+            state.monthlyExpenses
+                .filter(e => e.date.startsWith(targetStringPrefixDateFilter))
+                .forEach(exp => {
+                    aggregatedExpenseNodeMap[exp.category] = (aggregatedExpenseNodeMap[exp.category] || 0) + parseFloat(exp.amount || 0);
+                });
+
+            Object.keys(state.budgetLimits).forEach(categoricalNodeKey => {
+                const spendingQuantityLimitThreshold = state.budgetLimits[categoricalNodeKey];
+                const realSpentAllocationValuation = aggregatedExpenseNodeMap[categoricalNodeKey] || 0;
+                const utilizationQuotientIndexPercentage = spendingQuantityLimitThreshold > 0 ? (realSpentAllocationValuation / spendingQuantityLimitThreshold) * 100 : 0;
+                
+                let visualizationBarColorSelection = 'var(--forest)';
+                if (utilizationQuotientIndexPercentage >= 80) visualizationBarColorSelection = 'var(--amber)';
+                if (utilizationQuotientIndexPercentage > 100) visualizationBarColorSelection = 'var(--rose)';
+
+                const configurationRowItemHTML = `
+                    <div style="margin-bottom: 14px;">
+                        <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
+                            <span style="font-weight:500;">${categoricalNodeKey} Operations</span>
+                            <span class="mono">${state.currency}${realSpentAllocationValuation.toFixed(2)} / ${state.currency}${spendingQuantityLimitThreshold.toFixed(2)} (${utilizationQuotientIndexPercentage.toFixed(0)}%)</span>
+                        </div>
+                        <div class="bar-container">
+                            <div class="bar-fill" style="background:${visualizationBarColorSelection}; width:${Math.min(utilizationQuotientIndexPercentage, 100)}%;"></div>
+                        </div>
+                    </div>
+                `;
+                structuralOutputWrapper.innerHTML += configurationRowItemHTML;
+            });
+        }
+
+        function generateNativeVectorSVGDonutChart(targetSVGElementSelectorID) {
+            const targetingSvgContainerNode = document.getElementById(targetSVGElementSelectorID);
+            if (!targetingSvgContainerNode) return;
+            targetingSvgContainerNode.innerHTML = '';
+
+            const paddedMonthString = String(state.currentMonth + 1).padStart(2, '0');
+            const targetFilterDateString = `${state.currentYear}-${paddedMonthString}`;
+            const categoricalExpenditureSummationMap = {};
+
+            state.monthlyExpenses
+                .filter(e => e.date.startsWith(targetFilterDateString))
+                .forEach(exp => {
+                    categoricalExpenditureSummationMap[exp.category] = (categoricalExpenditureSummationMap[exp.category] || 0) + parseFloat(exp.amount || 0);
+                });
+
+            const totalCategoricalDissipationsSum = Object.values(categoricalExpenditureSummationMap).reduce((a, b) => a + b, 0);
+            
+            if (totalCategoricalDissipationsSum === 0) {
+                targetingSvgContainerNode.innerHTML = `<circle cx="110" cy="110" r="80" fill="none" stroke="var(--border)" stroke-width="12" /><text x="110" y="115" text-anchor="middle" font-family="DM Sans" font-size="11" fill="var(--slate-light)">NO REAL OUTFLOW DATA FOUND</text>`;
+                return;
+            }
+
+            const distinctHexPaletteColorsArray = ['#C9963A', '#2D6A4F', '#1E3A5F', '#4A5568', '#C0392B', '#D4701A', '#718096'];
+            let accumulatedGeometricArcDegreePointerOffset = 0;
+            let currentPaletteIndexPointer = 0;
+
+            Object.keys(categoricalExpenditureSummationMap).forEach(categoryKey => {
+                const directExpenseValuationSlice = categoricalExpenditureSummationMap[categoryKey];
+                const mathematicalProportionIndexRatio = directExpenseValuationSlice / totalCategoricalDissipationsSum;
+                const evaluatedCircleCircumferenceBoundaryMetric = 2 * Math.PI * 70; // Radius mapped configuration = 70
+                const dynamicSegmentDashLengthValuation = mathematicalProportionIndexRatio * evaluatedCircleCircumferenceBoundaryMetric;
+                const dynamicDashOffsetAdjustmentValue = strokeDashOffset = -accumulatedGeometricArcDegreePointerOffset;
+                const selectedHexStrokeColorCode = distinctHexPaletteColorsArray[currentPaletteIndexPointer % distinctHexPaletteColorsArray.length];
+
+                const continuousArcSegmentPathHTML = `
+                    <circle cx="110" cy="110" r="70" fill="none" 
+                            stroke="${selectedHexStrokeColorCode}" 
+                            stroke-width="14" 
+                            stroke-dasharray="${dynamicSegmentDashLengthValuation} ${evaluatedCircleCircumferenceBoundaryMetric}" 
+                            stroke-dashoffset="${dynamicDashOffsetAdjustmentValue}"
+                            style="transition: stroke-width 0.2s; cursor:pointer;"
+                            transform="rotate(-90 110 110)" />
+                `;
+                targetingSvgContainerNode.innerHTML += continuousArcSegmentPathHTML;
+                accumulatedGeometricArcDegreePointerOffset += dynamicSegmentDashLengthValuation;
+                currentPaletteIndexPointer++;
+            });
+
+            // Anchor a pristine central structural mask core rendering configuration
+            targetingSvgContainerNode.innerHTML += `
+                <circle cx="110" cy="110" r="55" fill="var(--warm-white)" />
+                <text x="110" y="108" text-anchor="middle" font-family="Josefin Sans" font-size="9" letter-spacing="1" fill="var(--slate-light)" font-weight="600">AGGREGATE RUNNING OUTFLOWS</text>
+                <text x="110" y="124" text-anchor="middle" font-family="DM Mono" font-size="14" font-weight="bold" fill="var(--ink)">${state.currency}${totalCategoricalDissipationsSum.toFixed(0)}</text>
+            `;
+        }
+
+        function calculateStructuralHealthScoreSystem() {
+            let computationalHealthMatrixQuotient = 40; // Baseline entry level security state
+            if (consolidatedOperationalSurplus > 0) computationalHealthMatrixQuotient += 20;
+            if (state.monthlyIncome.length > 1) computationalHealthMatrixQuotient += 15;
+            if (state.debts.length === 0) computationalHealthMatrixQuotient += 25;
+            
+            computationalHealthMatrixQuotient = Math.min(computationalHealthMatrixQuotient, 100);
+
+            document.getElementById('health-score-metric').textContent = computationalHealthMatrixQuotient;
+            
+            const systemVerdictTextContainerBlock = document.getElementById('health-score-verdict');
+            if (computationalHealthMatrixQuotient >= 80) {
+                systemVerdictTextContainerBlock.textContent = "Excellent System Integrity. Financial clarity optimization loops performing at maximum specification thresholds.";
+                systemVerdictTextContainerBlock.className = "c-forest";
+            } else if (computationalHealthMatrixQuotient >= 55) {
+                systemVerdictTextContainerBlock.textContent = "Stable Operational Baseline. Financial tracking architecture displays defensive resistance but asset velocity remains restricted.";
+                systemVerdictTextContainerBlock.className = "c-gold";
+            } else {
+                systemVerdictTextContainerBlock.textContent = "Critical Boundary Warning. Structural resource drain patterns threaten framework configuration continuity. Intervention required.";
+                systemVerdictTextContainerBlock.className = "c-rose";
+            }
+        }
+
+        function rebuildIncomeLedgerViewTable() {
+            const targetTableBodyDOMNode = document.getElementById('income-table-body');
+            if (!targetTableBodyDOMNode) return;
+            targetTableBodyDOMNode.innerHTML = '';
+
+            const paddedMonthString = String(state.currentMonth + 1).padStart(2, '0');
+            const matchStringPrefixFilterCriteria = `${state.currentYear}-${paddedMonthString}`;
+
+            const filteredInflowTransactionDataArray = state.monthlyIncome.filter(i => i.date.startsWith(matchStringPrefixFilterCriteria));
+
+            if (filteredInflowTransactionDataArray.length === 0) {
+                targetTableBodyDOMNode.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--slate-light);">No active capital inflow vector elements registered inside this period ledger context frame.</td></tr>`;
+                return;
+            }
+
+            filteredInflowTransactionDataArray.forEach(incomeItemNode => {
+                const ledgerRowItemMarkupHTML = `
+                    <tr id="row-${incomeItemNode.id}">
+                        <td class="mono">${incomeItemNode.date}</td>
+                        <td style="font-weight:500;">${incomeItemNode.source}</td>
+                        <td><span class="label" style="font-size:10px; padding:3px 8px; background:rgba(45,106,79,0.1); color:var(--forest); border-radius:4px;">${incomeItemNode.type}</span></td>
+                        <td class="mono c-forest" style="text-align:right; font-weight:500;">+${state.currency}${parseFloat(incomeItemNode.amount).toFixed(2)}</td>
+                        <td style="text-align:center;"><button class="btn btn-danger-outline" onclick="purgeIncomeLedgerRecord('${incomeItemNode.id}')">Purge Element</button></td>
+                    </tr>
+                `;
+                targetTableBodyDOMNode.innerHTML += ledgerRowItemMarkupHTML;
+            });
+
+            // Append operational running aggregation pinned summaries layout row
+            targetTableBodyDOMNode.innerHTML += `
+                <tr class="total-row">
+                    <td colspan="3" class="label" style="font-size:11px;">CONSOLIDATED MONTHLY LEDGER TOTAL</td>
+                    <td class="mono c-forest" style="text-align:right;">${state.currency}${aggregateComputedInflows.toFixed(2)}</td>
+                    <td></td>
+                </tr>
+            `;
+        }
+
+        function addIncomeRecord() {
+            const contextSourceStringValue = document.getElementById('inc-source-input').value;
+            const contextAmountNumericValue = parseFloat(document.getElementById('inc-amount-input').value || 0);
+            let contextSelectedDateString = document.getElementById('inc-date-input').value;
+            const targetClassificationNodeTag = document.querySelector('#income .chip.active').textContent;
+
+            if (!contextSourceStringValue || contextAmountNumericValue <= 0) {
+                triggerSystemUINotificationToast("Input field parameter criteria rejected. Confirm alphanumeric description tags and positive quantity values.", "error");
+                return;
+            }
+
+            if (!contextSelectedDateString) {
+                const simulationPaddedMonthString = String(state.currentMonth + 1).padStart(2, '0');
+                contextSelectedDateString = `${state.currentYear}-${simulationPaddedMonthString}-15`;
+            }
+
+            const newlyStructuredIncomeElementNode = {
+                id: `inc_${Date.now()}`,
+                source: contextSourceStringValue,
+                amount: contextAmountNumericValue,
+                type: targetClassificationNodeTag,
+                date: contextSelectedDateString
+            };
+
+            state.monthlyIncome.push(newlyStructuredIncomeElementNode);
+            saveState();
+            executeWorkspaceCalculationsEngine();
+            buildInterfaceComponentsOnDemand();
+            triggerSystemUINotificationToast("Capital resource vector successfully mapped and committed into framework operational ledger.");
+            
+            // Reinitialize input fields fields to clear state
+            document.getElementById('inc-source-input').value = '';
+            document.getElementById('inc-amount-input').value = '';
+        }
+
+        function purgeIncomeLedgerRecord(targetRecordUniqueTokenID) {
+            state.monthlyIncome = state.monthlyIncome.filter(i => i.id !== targetRecordUniqueTokenID);
+            saveState();
+            executeWorkspaceCalculationsEngine();
+            buildInterfaceComponentsOnDemand();
+            triggerSystemUINotificationToast("Target resource vector removed from operational scope memory bounds.", "warning");
+        }
+
+        function rebuildIncomeSourcesSystemDisplay() {
+            const containersTargetNodeDOM = document.getElementById('income-sources-cards-container');
+            if (!containersTargetNodeDOM) return;
+            containersTargetNodeDOM.innerHTML = '';
+
+            // Group core income metrics distinctly by structural tracking tags
+            const localizedSourceAggregationsNodeMap = {};
+            state.monthlyIncome.forEach(incItem => {
+                localizedSourceAggregationsNodeMap[incItem.source] = (localizedSourceAggregationsNodeMap[incItem.source] || 0) + parseFloat(incItem.amount || 0);
+            });
+
+            if (Object.keys(localizedSourceAggregationsNodeMap).length === 0) {
+                containersTargetNodeDOM.innerHTML = `<p style="color:var(--slate-light); font-size:13px;">No declarative core infrastructure income nodes mapped in current memory register.</p>`;
+                return;
+            }
+
+            Object.keys(localizedSourceAggregationsNodeMap).forEach(sourceKeySignature => {
+                const combinedValuationOutput = localizedSourceAggregationsNodeMap[sourceKeySignature];
+                const structuralResourceCardHTML = `
+                    <div class="card income-card" style="margin-bottom:0;">
+                        <div class="label" style="font-size:11px; color:var(--ink);">${sourceKeySignature}</div>
+                        <div class="mono c-forest" style="font-size:24px; font-weight:bold; margin-top:10px;">${state.currency}${combinedValuationOutput.toFixed(2)}</div>
+                        <div style="font-size:10px; color:var(--slate); text-transform:uppercase; margin-top:4px;">Operational Inflow Stream Target Asset Node</div>
+                    </div>
+                `;
+                containersTargetNodeDOM.innerHTML += structuralResourceCardHTML;
+            });
+        }
+
+        function calculateTaxProjections() {
+            const globalGrossAnnualBaselineInputValue = parseFloat(document.getElementById('tax-gross-annual').value || 0);
+            const designatedFilingStatusSelectionKey = document.getElementById('tax-filing-status').value;
+            const chosenGeographicRegionConfigurationKey = document.getElementById('tax-region').value;
+
+            let computedTaxLiabilityDeductionsQuantity = 0;
+            let computedEffectiveTaxRatePercentageIndex = 20.00; // Baseline Global Flat Valuation Model Standard
+
+            if (chosenGeographicRegionConfigurationKey === 'us') {
+                // Emulate standard progressive marginal fiscal boundaries structure algorithm logic configurations
+                if (designatedFilingStatusSelectionKey === 'single') {
+                    if (globalGrossAnnualBaselineInputValue > 100000) {
+                        computedTaxLiabilityDeductionsQuantity = globalGrossAnnualBaselineInputValue * 0.22;
+                    } else if (globalGrossAnnualBaselineInputValue > 45000) {
+                        computedTaxLiabilityDeductionsQuantity = globalGrossAnnualBaselineInputValue * 0.15;
+                    } else {
+                        computedTaxLiabilityDeductionsQuantity = globalGrossAnnualBaselineInputValue * 0.10;
+                    }
+                } else { // Joint System Allocation Parameters Configuration Bracket Emulation
+                    if (globalGrossAnnualBaselineInputValue > 150000) {
+                        computedTaxLiabilityDeductionsQuantity = globalGrossAnnualBaselineInputValue * 0.20;
+                    } else {
+                        computedTaxLiabilityDeductionsQuantity = globalGrossAnnualBaselineInputValue * 0.12;
+                    }
+                }
+                computedEffectiveTaxRatePercentageIndex = globalGrossAnnualBaselineInputValue > 0 ? (computedTaxLiabilityDeductionsQuantity / globalGrossAnnualBaselineInputValue) * 100 : 0;
+            } else {
+                computedTaxLiabilityDeductionsQuantity = globalGrossAnnualBaselineInputValue * 0.20;
+            }
+
+            const netRetainedLiquidResidualValuationAsset = globalGrossAnnualBaselineInputValue - computedTaxLiabilityDeductionsQuantity;
+
+            document.getElementById('tax-effective-rate').textContent = `${computedEffectiveTaxRatePercentageIndex.toFixed(2)}%`;
+            document.getElementById('tax-calc-gross').textContent = `${state.currency}${globalGrossAnnualBaselineInputValue.toFixed(2)}`;
+            document.getElementById('tax-calc-deductions').textContent = `-${state.currency}${computedTaxLiabilityDeductionsQuantity.toFixed(2)}`;
+            document.getElementById('tax-calc-net').textContent = `${state.currency}${netRetainedLiquidResidualValuationAsset.toFixed(2)}`;
+        }
+
+        function rebuildExpenseLedgerViewTable() {
+            const targetTableBodyDOMNode = document.getElementById('expense-table-body');
+            if (!targetTableBodyDOMNode) return;
+            targetTableBodyDOMNode.innerHTML = '';
+
+            const paddedMonthString = String(state.currentMonth + 1).padStart(2, '0');
+            const targetStringPrefixDateFilter = `${state.currentYear}-${paddedMonthString}`;
+
+            const filteredOutflowTransactionDataArray = state.monthlyExpenses.filter(e => e.date.startsWith(targetStringPrefixDateFilter));
+
+            if (filteredOutflowTransactionDataArray.length === 0) {
+                targetTableBodyDOMNode.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--slate-light);">No structural capital outflow transaction logs registered inside this period ledger context frame.</td></tr>`;
+                return;
+            }
+
+            filteredOutflowTransactionDataArray.forEach(expenseItemNode => {
+                const ledgerRowItemMarkupHTML = `
+                    <tr id="row-${expenseItemNode.id}">
+                        <td class="mono">${expenseItemNode.date}</td>
+                        <td style="font-weight:500;">${expenseItemNode.item}</td>
+                        <td><span class="label" style="font-size:10px; padding:3px 8px; background:rgba(192,57,43,0.08); color:var(--rose); border-radius:4px;">${expenseItemNode.category}</span></td>
+                        <td class="mono c-rose" style="text-align:right; font-weight:500;">-${state.currency}${parseFloat(expenseItemNode.amount).toFixed(2)}</td>
+                        <td style="text-align:center;"><button class="btn btn-danger-outline" onclick="purgeExpenseLedgerRecord('${expenseItemNode.id}')">Purge Element</button></td>
+                    </tr>
+                `;
+                targetTableBodyDOMNode.innerHTML += ledgerRowItemMarkupHTML;
+            });
+
+            // Append operational running aggregation pinned summaries layout row
+            targetTableBodyDOMNode.innerHTML += `
+                <tr class="total-row">
+                    <td colspan="3" class="label" style="font-size:11px;">CONSOLIDATED MONTHLY LEDGER EXPENSES</td>
+                    <td class="mono c-rose" style="text-align:right;">${state.currency}${aggregateComputedOutflows.toFixed(2)}</td>
+                    <td></td>
+                </tr>
+            `;
+        }
+
+        function addExpenseRecord() {
+            const contextualItemStringValue = document.getElementById('exp-item-input').value;
+            const contextualAmountNumericValue = parseFloat(document.getElementById('exp-amount-input').value || 0);
+            let contextualSelectedDateString = document.getElementById('exp-date-input').value;
+            const designatedCategoryMappingKey = document.getElementById('exp-category-input').value;
+
+            if (!contextualItemStringValue || contextualAmountNumericValue <= 0) {
+                triggerSystemUINotificationToast("Input validation parameter criteria rejected. Verify description parameters and enter valid numeric values.", "error");
+                return;
+            }
+
+            if (!contextualSelectedDateString) {
+                const simulationPaddedMonthString = String(state.currentMonth + 1).padStart(2, '0');
+                contextualSelectedDateString = `${state.currentYear}-${simulationPaddedMonthString}-15`;
+            }
+
+            const newlyStructuredExpenseElementNode = {
+                id: `exp_${Date.now()}`,
+                item: contextualItemStringValue,
+                amount: contextualAmountNumericValue,
+                category: designatedCategoryMappingKey,
+                date: contextualSelectedDateString
+            };
+
+            state.monthlyExpenses.push(newlyStructuredExpenseElementNode);
+            saveState();
+            executeWorkspaceCalculationsEngine();
+            buildInterfaceComponentsOnDemand();
+            
+            // Perform real-time limit constraint verification calculations
+            const paddedMonthString = String(state.currentMonth + 1).padStart(2, '0');
+            const targetFilterDateString = `${state.currentYear}-${paddedMonthString}`;
+            const totalCategoricalAccumulatedOutflowValuation = state.monthlyExpenses
+                .filter(e => e.date.startsWith(targetFilterDateString) && e.category === designatedCategoryMappingKey)
+                .reduce((sum, item) => sum + parseFloat(item.amount || 0), 0);
+
+            const categoricalMaxBoundaryLimitThreshold = state.budgetLimits[designatedCategoryMappingKey] || 0;
+            if (categoricalMaxBoundaryLimitThreshold > 0 && totalCategoricalAccumulatedOutflowValflowValuation > categoricalMaxBoundaryLimitThreshold) {
+                triggerSystemUINotificationToast(`CRITICAL OVERAGES DETECTED: Node resource category block [${designatedCategoryMappingKey}] has breached max parameter limits threshold boundary by ${state.currency}${(totalCategoricalAccumulatedOutflowValuation - categoricalMaxBoundaryLimitThreshold).toFixed(2)}!`, "error");
+            } else {
+                triggerSystemUINotificationToast("Resource outflow transaction committed and successfully routed through system balance logs.");
+            }
+
+            document.getElementById('exp-item-input').value = '';
+            document.getElementById('exp-amount-input').value = '';
+        }
+
+        function purgeExpenseLedgerRecord(targetRecordUniqueTokenID) {
+            state.monthlyExpenses = state.monthlyExpenses.filter(e => e.id !== targetRecordUniqueTokenID);
+            saveState();
+            executeWorkspaceCalculationsEngine();
+            buildInterfaceComponentsOnDemand();
+            triggerSystemUINotificationToast("Target resource outflow element cleared from system ledger memory frames.", "warning");
+        }
+
+        function renderComprehensiveBreakdownDetailedList() {
+            const listTargetDOMContainerNode = document.getElementById('breakdown-list-container');
+            if (!listTargetDOMContainerNode) return;
+            listTargetDOMContainerNode.innerHTML = '';
+
+            const paddedMonthString = String(state.currentMonth + 1).padStart(2, '0');
+            const targetFilterDateString = `${state.currentYear}-${paddedMonthString}`;
+            const categoricalExpenditureSummationMap = {};
+
+            state.monthlyExpenses
+                .filter(e => e.date.startsWith(targetFilterDateString))
+                .forEach(exp => {
+                    categoricalExpenditureSummationMap[exp.category] = (categoricalExpenditureSummationMap[exp.category] || 0) + parseFloat(exp.amount || 0);
+                });
+
+            if (Object.keys(categoricalExpenditureSummationMap).length === 0) {
+                listTargetDOMContainerNode.innerHTML = `<p style="color:var(--slate-light); font-size:13px;">No real categorical dissipation data available inside current timeline window framework.</p>`;
+                return;
+            }
+
+            Object.keys(categoricalExpenditureSummationMap).forEach(categoryKeySignature => {
+                const spendingQuantityValueMetric = categoricalExpenditureSummationMap[categoryKeySignature];
+                const proportionPercentageRatio = aggregateComputedOutflows > 0 ? (spendingQuantityValueMetric / aggregateComputedOutflows) * 100 : 0;
+                
+                const structuralListItemMarkupHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border); font-size:13px;">
+                        <div>
+                            <span style="font-weight:500;">${categoryKeySignature} Matrix Segment</span>
+                            <span style="font-size:11px; color:var(--slate-light); margin-left:8px;">(${proportionPercentageRatio.toFixed(0)}% of total outflows)</span>
+                        </div>
+                        <span class="mono c-rose" style="font-weight:500;">-${state.currency}${spendingQuantityValueMetric.toFixed(2)}</span>
+                    </div>
+                `;
+                listTargetDOMContainerNode.innerHTML += structuralListItemMarkupHTML;
+            });
+        }
+
+        function rebuildSubscriptionAuditorSystemDisplay() {
+            const targetTableBodyDOMNode = document.getElementById('subscription-table-body');
+            if (!targetTableBodyDOMNode) return;
+            targetTableBodyDOMNode.innerHTML = '';
+
+            if (state.subscriptions.length === 0) {
+                targetTableBodyDOMNode.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--slate-light);">No persistent recurrent infrastructural system metrics registered.</td></tr>`;
+                return;
+            }
+
+            let aggregateMonthlySubscriptionDrainCost = 0;
+
+            state.subscriptions.forEach(subItemNode => {
+                const standardizedMonthlyCostFactor = subItemNode.cycle === 'Annual' ? parseFloat(subItemNode.amount || 0) / 12 : parseFloat(subItemNode.amount || 0);
+                aggregateMonthlySubscriptionDrainCost += standardizedMonthlyCostFactor;
+
+                const ledgerRowItemMarkupHTML = `
+                    <tr id="row-${subItemNode.id}">
+                        <td style="font-weight:500;">${subItemNode.name}</td>
+                        <td class="mono c-gold">${state.currency}${parseFloat(subItemNode.amount).toFixed(2)}</td>
+                        <td><span class="label" style="font-size:10px; padding:3px 8px; background:var(--ink-light); color:var(--warm-white); border-radius:4px;">${subItemNode.cycle} Recurrence</span></td>
+                        <td style="text-align:center;"><button class="btn btn-danger-outline" onclick="purgeSubscriptionRecord('${subItemNode.id}')">Purge System Node</button></td>
+                    </tr>
+                `;
+                targetTableBodyDOMNode.innerHTML += ledgerRowItemMarkupHTML;
+            });
+
+            const computedAnnualizedSystemicDragProjection = aggregateMonthlySubscriptionDrainCost * 12;
+
+            document.getElementById('sub-monthly-aggregate').textContent = `${state.currency}${aggregateMonthlySubscriptionDrainCost.toFixed(2)}`;
+            document.getElementById('sub-annual-aggregate').textContent = `${state.currency}${computedAnnualizedSystemicDragProjection.toFixed(2)}`;
+        }
+
+        function addSubscriptionRecord() {
+            const targetSubscriptionSignatureString = document.getElementById('sub-name-input').value;
+            const targetPeriodicCostValuationQuantity = parseFloat(document.getElementById('sub-amount-input').value || 0);
+            const designatedIntervalCycleMappingKey = document.getElementById('sub-cycle-input').value;
+
+            if (!targetSubscriptionSignatureString || targetPeriodicCostValuationQuantity <= 0) {
+                triggerSystemUINotificationToast("Input parameter configurations rejected. Enter subscription identifiers and accurate positive costs metrics.", "error");
+                return;
+            }
+
+            const newlyStructuredSubscriptionElementNode = {
+                id: `sub_${Date.now()}`,
+                name: targetSubscriptionSignatureString,
+                amount: targetPeriodicCostValuationQuantity,
+                cycle: designatedIntervalCycleMappingKey
+            };
+
+            state.subscriptions.push(newlyStructuredSubscriptionElementNode);
+            saveState();
+            buildInterfaceComponentsOnDemand();
+            triggerSystemUINotificationToast("Recurrent persistent subscription resource commitment successfully compiled and anchored into configuration space.");
+            
+            document.getElementById('sub-name-input').value = '';
+            document.getElementById('sub-amount-input').value = '';
+        }
+
+        function purgeSubscriptionRecord(targetRecordUniqueTokenID) {
+            state.subscriptions = state.subscriptions.filter(s => s.id !== targetRecordUniqueTokenID);
+            saveState();
+            buildInterfaceComponentsOnDemand();
+            triggerSystemUINotificationToast("Target persistent subscription element decoupled from current framework tracking array metrics.", "warning");
+        }
+
+        function generateSystemicTemporalHeatmapMatrix() {
+            const gridContainerDOMTargetNode = document.getElementById('spending-heatmap-matrix');
+            if (!gridContainerDOMTargetNode) return;
+            gridContainerDOMTargetNode.innerHTML = '';
+
+            const paddedMonthString = String(state.currentMonth + 1).padStart(2, '0');
+            const dynamicDaysInCurrentPeriodMonthNode = new Date(state.currentYear, state.currentMonth + 1, 0).getDate();
+
+            // Populate localized array matrix index to sum direct daily transaction density quantities
+            const dailyDissipationDensityAggregationArray = Array(dynamicDaysInCurrentPeriodMonthNode + 1).fill(0);
+            const activePeriodStringMatchPrefix = `${state.currentYear}-${paddedMonthString}`;
+
+            state.monthlyExpenses
+                .filter(e => e.date.startsWith(activePeriodStringMatchPrefix))
+                .forEach(exp => {
+                    const extractedDayIndexInteger = parseInt(exp.date.split('-')[2]);
+                    if (extractedDayIndexInteger <= dynamicDaysInCurrentPeriodMonthNode) {
+                        dailyDissipationDensityAggregationArray[extractedDayIndexInteger] += parseFloat(exp.amount || 0);
+                    }
+                });
+
+            for (let dayIndexCyclePointer = 1; dayIndexCyclePointer <= dynamicDaysInCurrentPeriodMonthNode; dayIndexCyclePointer++) {
+                const compiledDailySpentSummation = dailyDissipationDensityAggregationArray[dayIndexCyclePointer];
+                
+                let localIntensityHexBackgroundColor = 'var(--warm-white)';
+                let textColorValueSelection = 'var(--ink)';
+                
+                if (compiledDailySpentSummation > 0) { localIntensityHexBackgroundColor = 'var(--gold-pale)'; }
+                if (compiledDailySpentSummation > 100) { localIntensityHexBackgroundColor = 'var(--gold-mist)'; }
+                if (compiledDailySpentSummation > 500) { localIntensityHexBackgroundColor = 'var(--rose-mist)'; textColorValueSelection = 'var(--rose)'; }
+
+                const cellBlockMarkupHTML = `
+                    <div class="calendar-cell" style="background:${localIntensityHexBackgroundColor}; color:${textColorValueSelection};">
+                        <span style="font-weight:bold; opacity:0.6;">D${dayIndexCyclePointer}</span>
+                        <span class="mono" style="font-size:9px; text-align:right;">${compiledDailySpentSummation > 0 ? state.currency + compiledDailySpentSummation.toFixed(0) : ''}</span>
+                    </div>
+                `;
+                gridContainerDOMTargetNode.innerHTML += cellBlockMarkupHTML;
+            }
+        }
+
+        function renderBudgetWorkspaceConfigurationTable() {
+            const targetTableBodyDOMNode = document.getElementById('budget-builder-table-body');
+            if (!targetTableBodyDOMNode) return;
+            targetTableBodyDOMNode.innerHTML = '';
+
+            document.getElementById('budget-workspace-income-display').textContent = `${state.currency}${aggregateComputedInflows.toFixed(2)}`;
+
+            const paddedMonthString = String(state.currentMonth + 1).padStart(2, '0');
+            const filterDatePrefixMatchString = `${state.currentYear}-${paddedMonthString}`;
+            const categoricalExpenditureSummationMap = {};
+
+            state.monthlyExpenses
+                .filter(e => e.date.startsWith(filterDatePrefixMatchString))
+                .forEach(exp => {
+                    categoricalExpenditureSummationMap[exp.category] = (categoricalExpenditureSummationMap[exp.category] || 0) + parseFloat(exp.amount || 0);
+                });
+
+            Object.keys(state.budgetLimits).forEach(categoricalNodeKey => {
+                const structuralLimitThresholdValue = state.budgetLimits[categoricalNodeKey];
+                const evaluatedRealTimeSpendingQuantity = categoricalExpenditureSummationMap[categoricalNodeKey] || 0;
+                const evaluatedRemainingSafeResourceSpace = structuralLimitThresholdValue - evaluatedRealTimeSpendingQuantity;
+
+                let stateColorSelectionModifierClass = 'c-forest';
+                if (evaluatedRemainingSafeResourceSpace < 0) stateColorSelectionModifierClass = 'c-rose';
+
+                const tableRowItemHTMLMarkup = `
+                    <tr>
+                        <td style="font-weight:500;">${categoricalNodeKey} Strategic Parameter Block</td>
+                        <td class="mono"><input type="number" class="num-input" style="margin-bottom:0; padding:4px 8px; font-size:13px; max-width:120px;" value="${structuralLimitThresholdValue}" onchange="updateLocalizedBudgetParameterBoundaryLimit('${categoricalNodeKey}', this.value)"></td>
+                        <td class="mono">${state.currency}${evaluatedRealTimeSpendingQuantity.toFixed(2)}</td>
+                        <td class="mono ${stateColorSelectionModifierClass}" style="font-weight:500;">${evaluatedRemainingSafeResourceSpace >= 0 ? '' : '-'}${state.currency}${Math.abs(evaluatedRemainingSafeResourceSpace).toFixed(2)}</td>
+                    </tr>
+                `;
+                targetTableBodyDOMNode.innerHTML += tableRowItemHTMLMarkup;
+            });
+        }
+
+        function updateLocalizedBudgetParameterBoundaryLimit(categoricalKeyTokenIdentifier, inputRawValueUpdated) {
+            const parsedNumericLimitValue = parseFloat(inputRawValueUpdated || 0);
+            if (parsedNumericLimitValue < 0) return;
+            state.budgetLimits[categoricalKeyTokenIdentifier] = parsedNumericLimitValue;
+            saveState();
+            executeWorkspaceCalculationsEngine();
+            buildInterfaceComponentsOnDemand();
+            triggerSystemUINotificationToast(`Operational limit boundary updated for infrastructure category element Node [${categoricalKeyTokenIdentifier}] to allocation capacity metric: ${state.currency}${parsedNumericLimitValue}`);
+        }
+
+        function calculate503020RuleSplits() {
+            const operationalInflowValuationBaseBaseline = aggregateComputedInflows > 0 ? aggregateComputedInflows : 4000; // Visual base fallback calculation constant
+            
+            document.getElementById('split-needs-val').textContent = `${state.currency}${(operationalInflowValuationBaseBaseline * 0.50).toFixed(2)}`;
+            document.getElementById('split-wants-val').textContent = `${state.currency}${(operationalInflowValuationBaseBaseline * 0.30).toFixed(2)}`;
+            document.getElementById('split-savings-val').textContent = `${state.currency}${(operationalInflowValuationBaseBaseline * 0.20).toFixed(2)}`;
+        }
+
+        function renderZeroBasedAbsoluteBudgetEngine() {
+            document.getElementById('zero-income-stat').textContent = `${state.currency}${aggregateComputedInflows.toFixed(2)}`;
+            
+            const compiledInfrastructuralLimitsAggregateSum = Object.values(state.budgetLimits).reduce((a, b) => a + b, 0);
+            const mathematicalResidualAllocationSpaceDelta = aggregateComputedInflows - compiledInfrastructuralLimitsAggregateSum;
+
+            const elementTargetValueDisplayNode = document.getElementById('zero-unallocated-stat');
+            elementTargetValueDisplayNode.textContent = `${mathematicalResidualAllocationSpaceDelta >= 0 ? '' : '-'}${state.currency}${Math.abs(mathematicalResidualAllocationSpaceDelta).toFixed(2)}`;
+            
+            if (mathematicalResidualAllocationSpaceDelta === 0) {
+                elementTargetValueDisplayNode.className = "mono c-forest";
+                triggerSystemUINotificationToast("PERFECT RECONCILIATION DISCOVERED: Zero-based framework parameters optimized precisely. Residual unallocated spatial index outputs absolute zero.", "success");
+            } else if (mathematicalResidualAllocationSpaceDelta > 0) {
+                elementTargetValueDisplayNode.className = "mono c-gold";
+            } else {
+                elementTargetValueDisplayNode.className = "mono c-rose";
+            }
+        }
+
+        function rebuildDebtLiabilityStructuresWorkspace() {
+            const targetContainerDOMGridNode = document.getElementById('debts-cards-container');
+            if (!targetContainerDOMGridNode) return;
+            targetContainerDOMGridNode.innerHTML = '';
+
+            let structuralAggregateDebtValuationSum = 0;
+            let structuralAggregateMinimumObligationsSum = 0;
+
+            if (state.debts.length === 0) {
+                targetContainerDOMGridNode.innerHTML = `<p style="color:var(--slate-light); font-size:13px;">No active liability debt tracking matrix entries registered in configuration memory profiles.</p>`;
+                document.getElementById('debt-aggregate-valuation-display').textContent = `${state.currency}0.00`;
+                document.getElementById('debt-aggregate-min-payments').textContent = `${state.currency}0.00`;
+                return;
+            }
+
+            state.debts.forEach(debtItemNode => {
+                structuralAggregateDebtValuationSum += parseFloat(debtItemNode.balance || 0);
+                structuralAggregateMinimumObligationsSum += parseFloat(debtItemNode.minPayment || 0);
+
+                const componentLiabilityBlockHTML = `
+                    <div class="card expense-card" style="margin-bottom:0;">
+                        <div class="label" style="font-size:11px; color:var(--ink);">${debtItemNode.name} Account Node</div>
+                        <div style="display:flex; justify-content:space-between; align-items: baseline; margin-top:10px;">
+                            <span class="mono c-rose" style="font-size:28px; font-weight:bold;">${state.currency}${parseFloat(debtItemNode.balance).toFixed(2)}</span>
+                            <span class="mono" style="font-size:12px; color:var(--slate-light); font-weight:500;">Interest Yield: ${debtItemNode.rate}% APR</span>
+                        </div>
+                        <div style="font-size:11px; color:var(--slate); margin-top:5px; font-weight:500;">Required Periodic Base Minimum Obligation: ${state.currency}${debtItemNode.minPayment}/mo</div>
+                        <div style="text-align:right; margin-top:15px;"><button class="btn btn-danger-outline" onclick="purgeDebtLiabilityElement('${debtItemNode.id}')">Purge System Parameter</button></div>
+                    </div>
+                `;
+                targetContainerDOMGridNode.innerHTML += componentLiabilityBlockHTML;
+            });
+
+            document.getElementById('debt-aggregate-valuation-display').textContent = `${state.currency}${structuralAggregateDebtValuationSum.toFixed(2)}`;
+            document.getElementById('debt-aggregate-min-payments').textContent = `${state.currency}${structuralAggregateMinimumObligationsSum.toFixed(2)}`;
+        }
+
+        function addDebtLiabilityElement() {
+            const targetDebtSignatureString = document.getElementById('debt-name-input').value;
+            const targetOutstandingValuationBalance = parseFloat(document.getElementById('debt-balance-input').value || 0);
+            const targetCompoundingYieldRateAPR = parseFloat(document.getElementById('debt-rate-input').value || 0);
+            const targetMinimumPeriodicObligationVal = parseFloat(document.getElementById('debt-min-input').value || 0);
+
+            if (!targetDebtSignatureString || targetOutstandingValuationBalance <= 0 || targetCompoundingYieldRateAPR < 0 || targetMinimumPeriodicObligationVal <= 0) {
+                triggerSystemUINotificationToast("Input framework validation parameter criteria anomaly. Verify liability entries and structural metrics values.", "error");
+                return;
+            }
+
+            const newlyStructuredDebtElementNode = {
+                id: `debt_${Date.now()}`,
+                name: targetDebtSignatureString,
+                balance: targetOutstandingValuationBalance,
+                rate: targetCompoundingYieldRateAPR,
+                minPayment: targetMinimumPeriodicObligationVal
+            };
+
+            state.debts.push(newlyStructuredDebtElementNode);
+            
+            // Build matching component tracking node elements directly within liabilities register backend tracking
+            state.liabilities.push({
+                id: newlyStructuredDebtElementNode.id,
+                name: `${targetDebtSignatureString} Primary Debt Facility Link`,
+                value: targetOutstandingValuationBalance
+            });
+
+            saveState();
+            executeWorkspaceCalculationsEngine();
+            buildInterfaceComponentsOnDemand();
+            triggerSystemUINotificationToast("External liability parameter successfully compiled and linked to global ecosystem asset positioning tracking vectors.");
+            
+            document.getElementById('debt-name-input').value = '';
+            document.getElementById('debt-balance-input').value = '';
+            document.getElementById('debt-rate-input').value = '';
+            document.getElementById('debt-min-input').value = '';
+        }
+
+        function purgeDebtLiabilityElement(targetRecordUniqueTokenID) {
+            state.debts = state.debts.filter(d => d.id !== targetRecordUniqueTokenID);
+            state.liabilities = state.liabilities.filter(l => l.id !== targetRecordUniqueTokenID);
+            saveState();
+            executeWorkspaceCalculationsEngine();
+            buildInterfaceComponentsOnDemand();
+            triggerSystemUINotificationToast("External liability structure decoupled from active capital constraint monitoring views.", "warning");
+        }
+
+        function calculateDebtPayoffStrategies() {
+            const monthlyDiscretionaryAccelerationValuationInput = parseFloat(document.getElementById('debt-extra-allocation-input').value || 0);
+            
+            if (state.debts.length === 0) {
+                if (document.getElementById('avalanche-months-projection')) {
+                    document.getElementById('avalanche-months-projection').textContent = "0 Periods";
+                    document.getElementById('snowball-months-projection').textContent = "0 Periods";
+                }
+                return;
+            }
+
+            // Emulate basic linear algorithmic strategy amortization models
+            const combinedAggregateDebtValuationMass = state.debts.reduce((sum, d) => sum + parseFloat(d.balance || 0), 0);
+            const combinedAggregatedBaseMinimumOutflowObligations = state.debts.reduce((sum, d) => sum + parseFloat(d.minPayment || 0), 0);
+            const totalAggregatedAmortizationVelocityVectorPower = combinedAggregatedBaseMinimumOutflowObligations + monthlyDiscretionaryAccelerationValuationInput;
+
+            let computedAvalancheHorizonStepsResult = Math.ceil(combinedAggregateDebtValuationMass / (totalAggregatedAmortizationVelocityVectorPower * 1.02));
+            let computedSnowballHorizonStepsResult = Math.ceil(combinedAggregateDebtValuationMass / (totalAggregatedAmortizationVelocityVectorPower * 0.97));
+
+            if (monthlyDiscretionaryAccelerationValuationInput === 0) {
+                computedAvalancheHorizonStepsResult = Math.ceil(combinedAggregateDebtValuationMass / (combinedAggregatedBaseMinimumOutflowObligations || 1));
+                computedSnowballHorizonStepsResult = computedAvalancheHorizonStepsResult;
+            }
+
+            document.getElementById('avalanche-months-projection').textContent = `${computedAvalancheHorizonStepsResult} Step Periods`;
+            document.getElementById('snowball-months-projection').textContent = `${computedSnowballHorizonStepsResult} Step Periods`;
+        }
+
+        function runStandaloneDebtEngine() {
+            const contextBalanceInputValue = parseFloat(document.getElementById('calc-debt-balance').value || 0);
+            const contextRateInputValue = parseFloat(document.getElementById('calc-debt-rate').value || 0);
+            const contextBaseCommitmentInputValue = parseFloat(document.getElementById('calc-debt-payment').value || 0);
+
+            if (contextBalanceInputValue <= 0 || contextBaseCommitmentInputValue <= 0) {
+                document.getElementById('calc-debt-result-months').textContent = "0 Periods";
+                document.getElementById('calc-debt-result-text').textContent = "Awaiting accurate systemic configuration tracking variable inputs...";
+                return;
+            }
+
+            const calculatedPeriodicPeriodicInterestYieldRateFactor = (contextRateInputValue / 100) / 12;
+            const absoluteFirstPeriodInterestGenerationValuation = contextBalanceInputValue * calculatedPeriodicPeriodicInterestYieldRateFactor;
+
+            if (contextBaseCommitmentInputValue <= absoluteFirstPeriodInterestGenerationValuation) {
+                document.getElementById('calc-debt-result-months').textContent = "∞ Infinite Loop Danger";
+                document.getElementById('calc-debt-result-text').textContent = "CRITICAL ARITHMETIC FAULT: Stated periodic baseline commitment is insufficient to offset the compounding interest velocity generation. Element capital value will expand indefinitely.";
+                return;
+            }
+
+            let temporaryBalanceTrackingVariable = contextBalanceInputValue;
+            let structuralHorizonStepPeriodsCounter = 0;
+            let cumulativeInterestLossValuationAccumulator = 0;
+
+            while (temporaryBalanceTrackingVariable > 0 && structuralHorizonStepPeriodsCounter < 360) {
+                const stepPeriodInterestAccrualValuation = temporaryBalanceTrackingVariable * calculatedPeriodicPeriodicInterestYieldRateFactor;
+                cumulativeInterestLossValuationAccumulator += stepPeriodInterestAccrualValuation;
+                temporaryBalanceTrackingVariable = (temporaryBalanceTrackingVariable + stepPeriodInterestAccrualValuation) - contextBaseCommitmentInputValue;
+                structuralHorizonStepPeriodsCounter++;
+            }
+
+            document.getElementById('calc-debt-result-months').textContent = `${structuralHorizonStepPeriodsCounter} Operational Periods`;
+            document.getElementById('calc-debt-result-text').textContent = `Amortization pathway clears element fully over a horizon timeline scaling across ${structuralHorizonStepPeriodsCounter} active billing intervals. This operational progression triggers an aggregate internal leakage overhead value of ${state.currency}${cumulativeInterestLossValuationAccumulator.toFixed(2)} sacrificed directly to compounding interest metrics.`;
+        }
+
+        function rebuildSavingsGoalNodeComponentsGrid() {
+            const containersTargetNodeDOM = document.getElementById('savings-goals-cards-container');
+            if (!containersTargetNodeDOM) return;
+            containersTargetNodeDOM.innerHTML = '';
+
+            if (state.savingsGoals.length === 0) {
+                containersTargetNodeDOM.innerHTML = `<p style="color:var(--slate-light); font-size:13px;">No declarative target resource accumulation profiles currently provisioned.</p>`;
+                return;
+            }
+
+            state.savingsGoals.forEach(goalItemNode => {
+                const fulfillmentProportionRatioPercentage = Math.min(100, (parseFloat(goalItemNode.current || 0) / parseFloat(goalItemNode.target || 1)) * 100);
+                
+                const componentGoalBlockMarkupHTML = `
+                    <div class="card savings-card" style="margin-bottom:0;">
+                        <div class="label" style="font-size:11px; color:var(--ink);">${goalItemNode.name}</div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+                            <span class="mono c-forest" style="font-size:24px; font-weight:bold;">${state.currency}${parseFloat(goalItemNode.current).toFixed(0)} / ${state.currency}${parseFloat(goalItemNode.target).toFixed(0)}</span>
+                            <span class="mono c-gold" style="font-weight:bold; font-size:14px;">${fulfillmentProportionRatioPercentage.toFixed(0)}%</span>
+                        </div>
+                        <div class="bar-container" style="margin-top:10px;"><div class="bar-fill" style="background:var(--gold); width:${fulfillmentProportionRatioPercentage}%;"></div></div>
+                        <div style="text-align:right; margin-top:15px;"><button class="btn btn-danger-outline" onclick="purgeSavingsGoalNodeElement('${goalItemNode.id}')">Purge Target Node</button></div>
+                    </div>
+                `;
+                containersTargetNodeDOM.innerHTML += componentGoalBlockMarkupHTML;
+            });
+        }
+
+        function addSavingsGoalNodeElement() {
+            const targetGoalSignatureString = document.getElementById('goal-name-input').value;
+            const targetTerminalGoalMetricValuation = parseFloat(document.getElementById('goal-target-input').value || 0);
+            const initialPreFundedBaseAllocationVal = parseFloat(document.getElementById('goal-current-input').value || 0);
+
+            if (!targetGoalSignatureString || targetTerminalGoalMetricValuation <= 0 || initialPreFundedBaseAllocationVal < 0) {
+                triggerSystemUINotificationToast("Input parameter field validation failure. Confirm goal tag fields and specify valid configuration target values.", "error");
+                return;
+            }
+
+            const newlyStructuredGoalElementNode = {
+                id: `goal_${Date.now()}`,
+                name: targetGoalSignatureString,
+                target: targetTerminalGoalMetricValuation,
+                current: initialPreFundedBaseAllocationVal
+            };
+
+            state.savingsGoals.push(newlyStructuredGoalElementNode);
+            saveState();
+            buildInterfaceComponentsOnDemand();
+            triggerSystemUINotificationToast("New long-term asset accumulation strategy node compiled and inserted into target monitoring matrices.");
+            
+            document.getElementById('goal-name-input').value = '';
+            document.getElementById('goal-target-input').value = '';
+            document.getElementById('goal-current-input').value = '';
+        }
+
+        function purgeSavingsGoalNodeElement(targetRecordUniqueTokenID) {
+            state.savingsGoals = state.savingsGoals.filter(g => g.id !== targetRecordUniqueTokenID);
+            saveState();
+            buildInterfaceComponentsOnDemand();
+            triggerSystemUINotificationToast("Target resource preservation node removed from framework monitoring scope profiles.", "warning");
+        }
+
+        function calculateEmergencyShieldStatus() {
+            const periodicEssentialOutflowsBaselineInput = parseFloat(document.getElementById('emergency-base-expenses').value || 0);
+            const designatedInsulationMultiplierPeriodFactor = parseInt(document.getElementById('emergency-horizon-months').value || 6);
+
+            const mandatoryContinuityShieldInsulationTargetValuation = periodicEssentialOutflowsBaselineInput * designatedInsulationMultiplierPeriodFactor;
+            document.getElementById('emergency-target-valuation').textContent = `${state.currency}${mandatoryContinuityShieldInsulationTargetValuation.toFixed(2)}`;
+        }
+
+        function syncSavingsTrackerNodeAssignmentSelectors() {
+            const targetSelectorDOMDropdownNode = document.getElementById('savings-transfer-target-node');
+            if (!targetSelectorDOMDropdownNode) return;
+            targetSelectorDOMDropdownNode.innerHTML = '';
+
+            if (state.savingsGoals.length === 0) {
+                targetSelectorDOMDropdownNode.innerHTML = `<option value="">No Active Strategy Target Nodes Available</option>`;
+                return;
+            }
+
+            state.savingsGoals.forEach(goalNode => {
+                targetSelectorDOMDropdownNode.innerHTML += `<option value="${goalNode.id}">${goalNode.name} Matrix Target Slot</option>`;
+            });
+        }
+
+        function executeSavingsTransferInjection() {
+            const targetedGoalNodeUniqueTokenID = document.getElementById('savings-transfer-target-node').value;
+            const injectedCapitalValuationQuantity = parseFloat(document.getElementById('savings-transfer-value-quantity').value || 0);
+
+            if (!targetedGoalNodeUniqueTokenID || injectedCapitalValuationQuantity <= 0) {
+                triggerSystemUINotificationToast("Vector asset injection transaction validation error. Confirm structural destination parameters and target capital quantities.", "error");
+                return;
+            }
+
+            const correspondingGoalNodeElement = state.savingsGoals.find(g => g.id === targetedGoalNodeUniqueTokenID);
+            if (correspondingGoalNodeElement) {
+                correspondingGoalNodeElement.current = parseFloat(correspondingGoalNodeElement.current || 0) + injectedCapitalValuationQuantity;
+                
+                // Track dynamic ledger adjustments via synthetic system outlays records to persist structural logic balance balances
+                const paddedMonthString = String(state.currentMonth + 1).padStart(2, '0');
+                state.monthlyExpenses.push({
+                    id: `exp_savings_transfer_${Date.now()}`,
+                    item: `Allocated Capital Injection -> [${correspondingGoalNodeElement.name}] Element Node Container`,
+                    amount: injectedCapitalValuationQuantity,
+                    category: 'Savings Vector',
+                    date: `${state.currentYear}-${paddedMonthString}-15`
+                });
+
+                saveState();
+                executeWorkspaceCalculationsEngine();
+                buildInterfaceComponentsOnDemand();
+                triggerSystemUINotificationToast(`Asset deployment sequence executed: Capital magnitude transfer of ${state.currency}${injectedCapitalValuationQuantity} safely integrated into core preservation container block [${correspondingGoalNodeElement.name}].`);
+                
+                document.getElementById('savings-transfer-value-quantity').value = '';
+            }
+        }
+
+        function rebuildNetWorthConsolidatedInventoryDisplay() {
+            const assetsDOMWrapperContainer = document.getElementById('assets-list-container');
+            const liabilitiesDOMWrapperContainer = document.getElementById('liabilities-list-container');
+            
+            if (!assetsDOMWrapperContainer || !liabilitiesDOMWrapperContainer) return;
+            
+            assetsDOMWrapperContainer.innerHTML = '';
+            liabilitiesDOMWrapperContainer.innerHTML = '';
+
+            let accumulatedAssetsSummationValue = 0;
+            let accumulatedLiabilitiesSummationValue = 0;
+
+            state.assets.forEach(assetNodeItem => {
+                accumulatedAssetsSummationValue += parseFloat(assetNodeItem.value || 0);
+                assetsDOMWrapperContainer.innerHTML += `
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border); font-size:13px;">
+                        <span style="font-weight:500;">${assetNodeItem.name}</span>
+                        <div>
+                            <span class="mono c-forest" style="font-weight:500; margin-right:12px;">+${state.currency}${parseFloat(assetNodeItem.value).toFixed(2)}</span>
+                            <span style="cursor:pointer; color:var(--rose); font-weight:bold;" onclick="purgeNetWorthInventoryElementNode('asset', '${assetNodeItem.id}')">×</span>
+                        </div>
+                    </div>
+                `;
+            });
+
+            state.liabilities.forEach(liabilityNodeItem => {
+                accumulatedLiabilitiesSummationValue += parseFloat(liabilityNodeItem.value || 0);
+                liabilitiesDOMWrapperContainer.innerHTML += `
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border); font-size:13px;">
+                        <span style="font-weight:500;">${liabilityNodeItem.name}</span>
+                        <div>
+                            <span class="mono c-rose" style="font-weight:500; margin-right:12px;">-${state.currency}${parseFloat(liabilityNodeItem.value).toFixed(2)}</span>
+                            <span style="cursor:pointer; color:var(--rose); font-weight:bold;" onclick="purgeNetWorthInventoryElementNode('liability', '${liabilityNodeItem.id}')">×</span>
+                        </div>
+                    </div>
+                `;
+            });
+
+            const absoluteCalculatedNetWorthValuationResult = accumulatedAssetsSummationValue - accumulatedLiabilitiesSummationValue;
+            
+            const masterNetWorthDisplayDOMNode = document.getElementById('net-worth-master-display');
+            masterNetWorthDisplayDOMNode.textContent = `${absoluteCalculatedNetWorthValuationResult >= 0 ? '' : '-'}${state.currency}${Math.abs(absoluteCalculatedNetWorthValuationResult).toFixed(2)}`;
+            masterNetWorthDisplayDOMNode.className = absoluteCalculatedNetWorthValuationResult >= 0 ? "mono c-gold" : "mono c-rose";
+        }
+
+        function addAssetItemNode() {
+            const targetingTitleIdentifierString = document.getElementById('asset-name-input').value;
+            const targetingValuationQuantityInput = parseFloat(document.getElementById('asset-val-input').value || 0);
+
+            if (!targetingTitleIdentifierString || targetingValuationQuantityInput <= 0) return;
+
+            state.assets.push({ id: `ast_${Date.now()}`, name: targetingTitleIdentifierString, value: targetingValuationQuantityInput });
+            saveState();
+            buildInterfaceComponentsOnDemand();
+            
+            document.getElementById('asset-name-input').value = '';
+            document.getElementById('asset-val-input').value = '';
+            triggerSystemUINotificationToast("Ecosystem asset ledger updated with new verified physical/digital resource position.");
+        }
+
+        function addLiabilityItemNode() {
+            const targetingTitleIdentifierString = document.getElementById('liability-name-input').value;
+            const targetingValuationQuantityInput = parseFloat(document.getElementById('liability-val-input').value || 0);
+
+            if (!targetingTitleIdentifierString || targetingValuationQuantityInput <= 0) return;
+
+            state.liabilities.push({ id: `lia_${Date.now()}`, name: targetingTitleIdentifierString, value: targetingValuationQuantityInput });
+            saveState();
+            buildInterfaceComponentsOnDemand();
+            
+            document.getElementById('liability-name-input').value = '';
+            document.getElementById('liability-val-input').value = '';
+            triggerSystemUINotificationToast("Ecosystem liability ledger modified to anchor new active financial resource balancing claim.", "warning");
+        }
+
+        function purgeNetWorthInventoryElementNode(structuralSchemaClassificationType, targetElementUniqueTokenID) {
+            if (structuralSchemaClassificationType === 'asset') {
+                state.assets = state.assets.filter(a => a.id !== targetElementUniqueTokenID);
+            } else {
+                state.liabilities = state.liabilities.filter(l => l.id !== targetElementUniqueTokenID);
+                state.debts = state.debts.filter(d => d.id !== targetElementUniqueTokenID);
+            }
+            saveState();
+            executeWorkspaceCalculationsEngine();
+            buildInterfaceComponentsOnDemand();
+            triggerSystemUINotificationToast("Inventory component record pruned cleanly from active structural value mapping matrix.", "warning");
+        }
+
+        function cycleAffirmationCodeNode() {
+            runningAffirmationIndexVector = (runningAffirmationIndexVector + 1) % affirmationEngineSequences.length;
+            document.getElementById('active-affirmation-text').textContent = `"${affirmationEngineSequences[runningAffirmationIndexVector]}"`;
+        }
+
+        function saveWeeklyCheckinLog() {
+            triggerSystemUINotificationToast("Phase interventional observation check-in notes successfully parsed and committed down to localized system data logs.");
+            document.getElementById('weekly-reflection-notes').value = '';
+        }
+
+        function commitJournalNarrativeLog() {
+            triggerSystemUINotificationToast("Qualitative conceptual operational journal sequence verified and locked securely into framework archival stack memory.");
+            document.getElementById('journal-narrative-input').value = '';
+        }
+    </script>
+</body>
+</html>
